@@ -66,7 +66,7 @@ const db = firebaseApp ? getFirestore(firebaseApp) : null;
 
 const DOC_COLLECTION = 'apps';
 const DOC_ID = 'senggreng_go_v1';
-const ALLOWED_ADMIN_EMAILS = ['admin@megantoro.id'];
+const ALLOWED_ADMIN_EMAILS = ['admin@senggreng.id'];
 const WEEKS_IN_MONTH = ['M1', 'M2', 'M3', 'M4'];
 
 const FEATURE_ICONS = {
