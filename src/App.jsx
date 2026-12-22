@@ -1,0 +1,1235 @@
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+} from 'firebase/auth';
+import { getFirestore, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import {
+  Users,
+  Wallet,
+  BookOpen,
+  FileText,
+  UtensilsCrossed,
+  Calendar,
+  MessageSquareWarning,
+  Package,
+  Camera,
+  UserCheck,
+  AlertTriangle,
+  ShieldCheck,
+  Home,
+  ShoppingBag,
+  Plus,
+  Minus,
+  Trash2,
+  ArrowLeft,
+  Send,
+  Search,
+  Settings,
+  CheckCircle2,
+  Phone,
+  Sparkles,
+  Lock,
+  LogOut,
+  X,
+  Share2,
+  Printer,
+  Check,
+  Edit3,
+  Archive,
+  BarChart3,
+  Store,
+  Image as ImageIcon,
+  ShieldAlert,
+  Volume2,
+} from 'lucide-react';
+
+// ==========================================
+// KONFIGURASI FIREBASE (ENV VERCEL)
+// ==========================================
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+};
+
+const isFirebaseReady = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId);
+const firebaseApp = isFirebaseReady ? initializeApp(firebaseConfig) : null;
+const auth = firebaseApp ? getAuth(firebaseApp) : null;
+const db = firebaseApp ? getFirestore(firebaseApp) : null;
+
+const DOC_COLLECTION = 'apps';
+const DOC_ID = 'senggreng_go_v1';
+const ALLOWED_ADMIN_EMAILS = ['admin@megantoro.id'];
+const WEEKS_IN_MONTH = ['M1', 'M2', 'M3', 'M4'];
+
+const FEATURE_ICONS = {
+  kk: Users,
+  jimpitan: Wallet,
+  kas: BookOpen,
+  surat: FileText,
+  mfood: UtensilsCrossed,
+  ronda: Calendar,
+  aduan: MessageSquareWarning,
+  assets: Package,
+  gallery: Camera,
+  pengurus: UserCheck,
+  panic: AlertTriangle,
+  privasi: ShieldCheck,
+};
+
+const idr = (num) =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+  }).format(Number(num || 0));
+
+const toWaPhone = (raw) => {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('62')) return digits;
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  return digits;
+};
+
+// ==========================================
+// DATA AWAL (DIKOSONGKAN SESUAI INSTRUKSI)
+// ==========================================
+const INITIAL_STORES = []; // Kosong — diisi Admin sendiri
+
+const INITIAL_DATA = {
+  kkTarget: 100,
+  kkList: [], // Kosong — diisi Admin sendiri
+  jimpitanMonth: new Date().toISOString().slice(0, 7),
+  jimpitanNominal: 2000,
+  jimpitanRecords: [], // Mengikuti Data KK saat Admin menambahkan KK
+  kasCorrection: 0,
+  kasCorrectionNote: '',
+  kasTransactions: [], // Kosong (Saldo Rp0) — diisi Admin sendiri
+  suratList: [],
+  aduanList: [],
+  rondaPublished: false,
+  rondaSchedule: [],
+  assets: [], // Kosong — diisi Admin sendiri
+  assetLoans: [],
+  gallery: [],
+  pengurus: [],
+  emergencyContacts: [
+    { id: 'ec-1', label: 'Ketua RT', phone: '' },
+    { id: 'ec-2', label: 'Pemadam Kebakaran', phone: '113' },
+    { id: 'ec-3', label: 'Puskesmas Kebonagung', phone: '0291690118' },
+    { id: 'ec-4', label: 'Polsek Kebonagung', phone: '0291690110' },
+  ],
+  panicLogs: [],
+};
+
+// ==========================================
+// GAYA SOFT PASTEL 3D / GELOMBANG ORGANIK
+// ==========================================
+const softStyles = `
+  @keyframes logoWave {
+    0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+    25% { transform: translateY(-7px) rotate(-1.5deg) scale(1.02); }
+    50% { transform: translateY(2px) rotate(0deg) scale(0.99); }
+    75% { transform: translateY(-5px) rotate(1.5deg) scale(1.015); }
+  }
+  .splash-logo-wave {
+    animation: logoWave 3s ease-in-out infinite;
+    will-change: transform;
+  }
+  .sg-bg {
+    background: linear-gradient(155deg, #F4ECE4 0%, #E7EEEB 46%, #BDD0CE 100%);
+  }
+  .sg-card {
+    background: rgba(252, 250, 247, 0.94);
+    box-shadow: 10px 12px 26px rgba(112, 134, 132, 0.18), -7px -7px 18px rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+  }
+  .sg-card-sky {
+    background: linear-gradient(145deg, #9AC5DE 0%, #639AB8 100%);
+    box-shadow: 8px 10px 22px rgba(99, 154, 184, 0.34), -4px -4px 12px rgba(255, 255, 255, 0.5);
+  }
+  .sg-card-mint {
+    background: linear-gradient(145deg, #B5E0D6 0%, #73B8B2 100%);
+    box-shadow: 8px 10px 20px rgba(115, 184, 178, 0.28), -5px -5px 14px rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+  }
+  .sg-card-peach {
+    background: linear-gradient(145deg, #F9EAE0 0%, #EED0BA 100%);
+    box-shadow: 8px 10px 20px rgba(196, 162, 138, 0.24), -5px -5px 14px rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+  }
+  .sg-pill {
+    background: #FBF9F6;
+    box-shadow: inset 2px 2px 5px rgba(170, 182, 180, 0.22), inset -2px -2px 5px rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(220, 228, 226, 0.8);
+  }
+  .sg-btn {
+    background: linear-gradient(145deg, #FFFFFF 0%, #EEF3F1 100%);
+    box-shadow: 5px 5px 12px rgba(140, 158, 156, 0.22), -4px -4px 10px rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    transition: transform 0.14s ease;
+  }
+  .sg-btn:active {
+    transform: scale(0.96);
+  }
+  .scroll-x-smooth {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .scroll-x-smooth::-webkit-scrollbar { display: none; }
+  input, select, textarea { font-size: 16px !important; }
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #fff !important; }
+  }
+`;
+
+// ==========================================
+// ERROR BOUNDARY
+// ==========================================
+class AppErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Terjadi kesalahan tampilan.' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen sg-bg flex items-center justify-center p-6">
+          <div className="sg-card rounded-3xl p-6 max-w-sm text-center space-y-3">
+            <AlertTriangle className="w-10 h-10 text-[#C85C5C] mx-auto" />
+            <h2 className="text-base font-extrabold text-[#3D4648]">Pemulihan Aplikasi</h2>
+            <p className="text-xs text-[#6B7678]">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="sg-card-sky text-white px-4 py-2 rounded-full text-xs font-bold"
+            >
+              Muat Ulang
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <SenggrengGoApp />
+    </AppErrorBoundary>
+  );
+}
+
+// ==========================================
+// KOMPONEN UTAMA SENGGRENG GO
+// ==========================================
+function SenggrengGoApp() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const [activeTab, setActiveTab] = useState('home');
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminUser, setAdminUser] = useState(null);
+  const [toast, setToast] = useState('');
+  const [syncStatus, setSyncStatus] = useState(isFirebaseReady ? 'Sinkron...' : 'Lokal');
+  const audioRef = useRef(null);
+
+  // Modal Auth Admin (tanpa prefill kredensial)
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  // State Utama (kosong di awal sesuai instruksi)
+  const [stores, setStores] = useState(INITIAL_STORES);
+  const [appData, setAppData] = useState(INITIAL_DATA);
+
+  const notify = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2600);
+  };
+
+  // Putar audio welcome.mp3 dengan fallback aman
+  const playWelcomeAudio = () => {
+    try {
+      if (!audioRef.current) {
+        audioRef.current = new Audio('/welcome.mp3');
+      }
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch(() => {});
+    } catch {
+      // Abaikan jika browser memblokir autoplay
+    }
+  };
+
+  // Splash Screen 5 detik
+  useEffect(() => {
+    playWelcomeAudio();
+    const start = Date.now();
+    const duration = 5000;
+    const timer = setInterval(() => {
+      const elapsed = Date.now() - start;
+      const pct = Math.min(100, Math.round((elapsed / duration) * 100));
+      setProgress(pct);
+      if (pct >= 100) {
+        clearInterval(timer);
+        setShowSplash(false);
+      }
+    }, 60);
+    return () => clearInterval(timer);
+  }, []);
+
+  const isEmailAllowed = (email) => {
+    if (!email) return false;
+    return ALLOWED_ADMIN_EMAILS.map((e) => e.toLowerCase()).includes(email.toLowerCase());
+  };
+
+  // Pantau sesi Firebase Auth
+  useEffect(() => {
+    if (!auth) return;
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user && isEmailAllowed(user.email)) {
+        setAdminUser(user);
+        setIsAdmin(true);
+      } else {
+        setAdminUser(null);
+        setIsAdmin(false);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  // Realtime listener Firebase Firestore
+  useEffect(() => {
+    if (!db) {
+      setSyncStatus('Lokal');
+      return;
+    }
+    const ref = doc(db, DOC_COLLECTION, DOC_ID);
+    const unsub = onSnapshot(
+      ref,
+      (snap) => {
+        if (snap.exists()) {
+          const payload = snap.data();
+          if (Array.isArray(payload?.stores)) setStores(payload.stores);
+          if (payload?.appData && typeof payload.appData === 'object') {
+            setAppData((prev) => ({ ...prev, ...payload.appData }));
+          }
+        }
+        setSyncStatus('Realtime');
+      },
+      (err) => {
+        console.warn('Firestore listener error:', err?.message);
+        setSyncStatus('Lokal');
+      }
+    );
+    return () => unsub();
+  }, []);
+
+  const persistToFirestore = async (nextStores, nextAppData) => {
+    if (!db) return;
+    try {
+      setSyncStatus('Menyimpan...');
+      await setDoc(
+        doc(db, DOC_COLLECTION, DOC_ID),
+        {
+          stores: nextStores,
+          appData: nextAppData,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+      setSyncStatus('Realtime');
+    } catch (err) {
+      console.warn('Firestore write error:', err?.message);
+      setSyncStatus('Lokal');
+      notify('Gagal menyimpan ke Firebase');
+    }
+  };
+
+  const updateStores = (updater) => {
+    setStores((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      persistToFirestore(next, appData);
+      return next;
+    });
+  };
+
+  const updateAppData = (updater) => {
+    setAppData((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      persistToFirestore(stores, next);
+      return next;
+    });
+  };
+
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    const cleanEmail = authEmail.trim().toLowerCase();
+    if (!cleanEmail || !authPassword) {
+      setAuthError('Email dan kata sandi wajib diisi.');
+      return;
+    }
+    if (!isEmailAllowed(cleanEmail)) {
+      setAuthError('Email ini tidak terdaftar sebagai Admin/Pengurus.');
+      return;
+    }
+    if (!auth) {
+      setAuthError('Firebase belum dikonfigurasi di Environment Variables Vercel.');
+      return;
+    }
+    try {
+      setAuthLoading(true);
+      const res = await signInWithEmailAndPassword(auth, cleanEmail, authPassword);
+      setAdminUser(res.user);
+      setIsAdmin(true);
+      setShowAuthModal(false);
+      setAuthEmail('');
+      setAuthPassword('');
+      notify(`Login berhasil: ${res.user.email}`);
+    } catch {
+      setAuthError('Login gagal. Periksa email & kata sandi.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleAdminLogout = async () => {
+    if (auth) await signOut(auth);
+    setAdminUser(null);
+    setIsAdmin(false);
+    notify('Keluar dari mode Admin');
+  };
+
+  const kkCount = appData.kkList.length;
+  const totalMembers = useMemo(
+    () => appData.kkList.reduce((sum, kk) => sum + Number(kk.members || 0), 0),
+    [appData.kkList]
+  );
+
+  const kasTotal = useMemo(() => {
+    const trxSum = appData.kasTransactions.reduce(
+      (sum, t) => sum + (t.type === 'in' ? Number(t.amount || 0) : -Number(t.amount || 0)),
+      0
+    );
+    return trxSum + Number(appData.kasCorrection || 0);
+  }, [appData.kasTransactions, appData.kasCorrection]);
+
+  const jimpitanChecklistCount = useMemo(
+    () => appData.jimpitanRecords.reduce((sum, r) => sum + (r.checks || []).filter(Boolean).length, 0),
+    [appData.jimpitanRecords]
+  );
+  const jimpitanTotal = jimpitanChecklistCount * Number(appData.jimpitanNominal || 0);
+  const pendingSuratCount = appData.suratList.filter((s) => s.status !== 'Disetujui').length;
+  const activeAduanCount = appData.aduanList.filter((a) => a.status !== 'Selesai').length;
+  const todayRonda = appData.rondaSchedule[0];
+
+  const tiles = [
+    { id: 'kk', title: 'Data KK', stat: `${kkCount}/${appData.kkTarget}`, tone: 'sky' },
+    { id: 'jimpitan', title: 'Jimpitan', stat: idr(jimpitanTotal), tone: 'mint' },
+    { id: 'kas', title: 'Buku Kas', stat: 'Kas RT', tone: 'sky' },
+    { id: 'surat', title: 'E-Surat', stat: `${pendingSuratCount} Tunggu`, tone: 'peach' },
+    { id: 'mfood', title: 'Mega Food', stat: `${stores.length} Gerai`, tone: 'peach' },
+    { id: 'ronda', title: 'Jaga Warga', stat: todayRonda?.regu || 'Kosong', tone: 'mint' },
+    { id: 'aduan', title: 'Aduan', stat: `${activeAduanCount} Aktif`, tone: 'peach' },
+    { id: 'assets', title: 'Aset RT', stat: `${appData.assets.length} Jenis`, tone: 'sky' },
+    { id: 'gallery', title: 'Galeri', stat: `${appData.gallery.length} Foto`, tone: 'mint' },
+    { id: 'pengurus', title: 'Pengurus', stat: `${appData.pengurus.length} Staf`, tone: 'peach' },
+    { id: 'panic', title: 'Panic', stat: 'Darurat', tone: 'rose' },
+    { id: 'privasi', title: 'Privasi', stat: 'Kebijakan', tone: 'sky' },
+  ];
+
+  // ==========================================
+  // SPLASH SCREEN ("Sugeng Rawuh di SENGGRENG GO")
+  // ==========================================
+  if (showSplash) {
+    return (
+      <div
+        onClick={playWelcomeAudio}
+        className="min-h-screen sg-bg flex flex-col items-center justify-center p-6 relative overflow-hidden cursor-pointer"
+      >
+        <style>{softStyles}</style>
+        <div className="absolute -bottom-24 -left-16 w-80 h-80 rounded-full bg-[#9AC5DE]/40 blur-2xl" />
+        <div className="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-[#C8D69B]/45 blur-2xl" />
+
+        <div className="sg-card rounded-[2.5rem] p-8 w-full max-w-xs flex flex-col items-center text-center relative z-10">
+          <div className="w-24 h-24 rounded-full sg-card-mint flex items-center justify-center mb-5 splash-logo-wave">
+            <Sparkles className="w-11 h-11 text-white" />
+          </div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#639AB8]">
+            Sugeng Rawuh di
+          </p>
+          <h1 className="text-2xl font-extrabold text-[#3D4648] tracking-tight mt-0.5">
+            SENGGRENG GO
+          </h1>
+          <p className="text-[11px] text-[#6B7678] mt-1 mb-5">
+            Jl. Senggreng RT 01 / RW 02 • Desa Mijen
+          </p>
+          <div className="w-full h-3 rounded-full sg-pill overflow-hidden p-0.5">
+            <div
+              className="h-full rounded-full transition-all duration-100"
+              style={{
+                width: `${progress}%`,
+                background: 'linear-gradient(90deg, #9AC5DE 0%, #73B8B2 55%, #C8D69B 100%)',
+              }}
+            />
+          </div>
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#639AB8] mt-2.5">
+            <Volume2 className="w-3.5 h-3.5" />
+            <span>Memuat... {progress}%</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen sg-bg text-[#3D4648] pb-28 w-full max-w-full overflow-x-hidden font-sans">
+      <style>{softStyles}</style>
+
+      {toast && (
+        <div className="no-print fixed top-4 left-1/2 -translate-x-1/2 z-50 sg-card-sky text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-lg flex items-center gap-2 max-w-[90%]">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span className="truncate">{toast}</span>
+        </div>
+      )}
+
+      {/* HEADER */}
+      <header className="no-print sticky top-0 z-30 sg-bg/90 backdrop-blur-md px-4 pt-4 pb-3 border-b border-white/50">
+        <div className="max-w-md mx-auto flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold text-[#6B7678] truncate">
+              {isAdmin ? `Admin • ${adminUser?.email || 'Pengurus'}` : 'Jl. Senggreng RT 01 / RW 02 Mijen'}
+            </p>
+            <h1 className="text-lg font-extrabold text-[#3D4648] truncate leading-tight">
+              SENGGRENG GO
+            </h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (isAdmin) handleAdminLogout();
+              else {
+                setAuthError('');
+                setShowAuthModal(true);
+              }
+            }}
+            className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 ${
+              isAdmin ? 'sg-card-sky text-white' : 'sg-btn text-[#639AB8]'
+            }`}
+          >
+            {isAdmin ? <LogOut className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+            {isAdmin ? 'Keluar' : 'Admin'}
+          </button>
+        </div>
+      </header>
+
+      {/* MODAL LOGIN ADMIN (KREDENSIAL DISEMBUNYIKAN) */}
+      {showAuthModal && (
+        <div className="no-print fixed inset-0 z-50 bg-[#3D4648]/40 flex items-center justify-center p-4">
+          <div className="sg-card rounded-[2rem] p-5 w-full max-w-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Settings className="w-4 h-4 text-[#639AB8]" />
+                <h2 className="text-sm font-extrabold">Login Admin & Pengurus</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAuthModal(false)}
+                className="sg-btn w-8 h-8 rounded-full flex items-center justify-center"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleAdminLogin} className="space-y-3" autoComplete="off">
+              <input
+                type="email"
+                required
+                placeholder="Email pengurus"
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                className="sg-pill rounded-2xl px-3.5 py-2.5 w-full outline-none"
+              />
+              <input
+                type="password"
+                required
+                placeholder="Kata sandi"
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                className="sg-pill rounded-2xl px-3.5 py-2.5 w-full outline-none"
+              />
+              {authError && (
+                <p className="text-[11px] font-bold text-[#C85C5C] bg-[#FCE7E7] rounded-xl px-3 py-2">
+                  {authError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={authLoading}
+                className="w-full sg-card-sky text-white py-2.5 rounded-full text-xs font-extrabold disabled:opacity-60"
+              >
+                {authLoading ? 'Memverifikasi...' : 'Masuk Mode Admin'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* KONTEN UTAMA */}
+      <main className="px-4 pt-3 max-w-md mx-auto space-y-4">
+        {activeTab === 'home' && (
+          <>
+            <div className="sg-card rounded-[2rem] p-5 relative overflow-hidden">
+              <div
+                className="absolute -bottom-10 -right-8 w-44 h-32 rounded-tl-[3.5rem] opacity-85"
+                style={{ background: 'linear-gradient(135deg, #9AC5DE 0%, #73B8B2 100%)' }}
+              />
+              <div className="relative z-10 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EBF3F1] text-[#639AB8] text-[10px] font-bold mb-2">
+                    RT 01 / RW 02 • {syncStatus}
+                  </span>
+                  <h2 className="text-xl font-extrabold text-[#3D4648]">{idr(kasTotal)}</h2>
+                  <p className="text-[11px] text-[#6B7678] mt-0.5">
+                    Saldo Buku Kas • {totalMembers} Jiwa
+                  </p>
+                </div>
+                <div className="w-16 h-16 rounded-full sg-card-peach flex flex-col items-center justify-center shrink-0">
+                  <span className="text-sm font-extrabold text-[#3D4648]">{kkCount}</span>
+                  <span className="text-[9px] font-bold text-[#6B7678]">KK</span>
+                </div>
+              </div>
+            </div>
+
+            {appData.rondaPublished && todayRonda && (
+              <div className="sg-card rounded-[1.75rem] p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase text-[#639AB8]">
+                    Jaga Warga Terbit • {todayRonda.day} ({todayRonda.regu})
+                  </p>
+                  <p className="text-xs font-extrabold truncate">{todayRonda.members.join(', ')}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('ronda')}
+                  className="sg-btn px-3 py-1.5 rounded-full text-[10px] font-bold text-[#639AB8] shrink-0"
+                >
+                  Jadwal
+                </button>
+              </div>
+            )}
+
+            <div>
+              <div className="flex items-center justify-between mb-2.5 px-1">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#6B7678]">
+                  Layanan Warga
+                </h3>
+                <span className="text-[10px] font-semibold text-[#639AB8]">12 Modul</span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+                {tiles.map((t) => {
+                  const Icon = FEATURE_ICONS[t.id] || Home;
+                  const iconBg =
+                    t.tone === 'sky'
+                      ? 'bg-[#E5F0F6] text-[#639AB8]'
+                      : t.tone === 'mint'
+                      ? 'bg-[#E4F4F1] text-[#4E9690]'
+                      : t.tone === 'rose'
+                      ? 'bg-[#FCE7E7] text-[#C85C5C]'
+                      : 'bg-[#F9EAE0] text-[#B57B5A]';
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTab(t.id)}
+                      className="sg-card rounded-2xl p-2.5 flex flex-col items-center justify-center text-center min-w-0 overflow-hidden active:scale-95 transition"
+                    >
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 mb-1.5 ${iconBg}`}>
+                        <Icon className="w-4.5 h-4.5" />
+                      </div>
+                      <span className="text-[9px] font-bold text-[#639AB8] w-full truncate">{t.stat}</span>
+                      <span className="text-[10px] font-extrabold w-full truncate mt-0.5">{t.title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+        {activeTab === 'kk' && (
+          <KkModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'jimpitan' && (
+          <JimpitanModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'kas' && (
+          <KasModule appData={appData} updateAppData={updateAppData} kasTotal={kasTotal} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'surat' && (
+          <SuratModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'mfood' && (
+          <MegaFoodModule stores={stores} updateStores={updateStores} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'ronda' && (
+          <RondaModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'aduan' && (
+          <AduanModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'assets' && (
+          <AssetsModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'gallery' && (
+          <GalleryModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'pengurus' && (
+          <PengurusModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'panic' && (
+          <PanicModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
+        )}
+        {activeTab === 'privasi' && (
+          <ModuleShell title="Kebijakan Privasi" subtitle="SENGGRENG GO • RT 01 / RW 02 Mijen" onBack={() => setActiveTab('home')}>
+            <div className="space-y-2.5 text-xs text-[#546062] leading-relaxed">
+              <p className="font-extrabold text-[#3D4648]">
+                Jl. Senggreng, RT 01 / RW 02, Desa Mijen, Kec. Kebonagung, Kab. Demak
+              </p>
+              <p>1. Data KK, Jimpitan, Buku Kas, E-Surat, dan Aduan digunakan khusus untuk administrasi lingkungan warga.</p>
+              <p>2. Akses ubah data Admin dilindungi Firebase Authentication; kredensial tidak ditampilkan ke publik.</p>
+              <p>3. Pemesanan Mega Food & panggilan Panic Button diteruskan langsung ke nomor WhatsApp/kontak resmi terkait.</p>
+            </div>
+          </ModuleShell>
+        )}
+      </main>
+
+      {/* BOTTOM NAV */}
+      <nav
+        className="no-print fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm sg-card rounded-full px-2.5 py-2 flex items-center justify-around z-40"
+        style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
+      >
+        {[
+          { id: 'home', label: 'Beranda', icon: Home },
+          { id: 'mfood', label: 'Mega Food', icon: ShoppingBag },
+          { id: 'kas', label: 'Kas RT', icon: BookOpen },
+          { id: 'pengurus', label: 'Pengurus', icon: UserCheck },
+        ].map((nav) => {
+          const Icon = nav.icon;
+          const active = activeTab === nav.id;
+          return (
+            <button
+              key={nav.id}
+              type="button"
+              onClick={() => setActiveTab(nav.id)}
+              className={`flex flex-col items-center justify-center px-3 py-1.5 rounded-full transition ${
+                active ? 'sg-card-sky text-white' : 'text-[#6B7678]'
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span className="text-[9px] font-bold mt-0.5">{nav.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
+
+function ModuleShell({ title, subtitle, onBack, children }) {
+  return (
+    <div className="space-y-3.5 w-full max-w-full overflow-x-hidden">
+      <div className="no-print flex items-center gap-3">
+        <button type="button" onClick={onBack} className="sg-btn w-10 h-10 rounded-full flex items-center justify-center shrink-0">
+          <ArrowLeft className="w-4 h-4" />
+        </button>
+        <div className="min-w-0">
+          <h2 className="text-base font-extrabold truncate">{title}</h2>
+          <p className="text-[11px] text-[#6B7678] truncate">{subtitle}</p>
+        </div>
+      </div>
+      <div className="sg-card rounded-[1.75rem] p-4 space-y-3">{children}</div>
+    </div>
+  );
+}
+
+function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [query, setQuery] = useState('');
+  const [form, setForm] = useState({ head: '', block: '', members: 3, phone: '' });
+  const [editingId, setEditingId] = useState(null);
+  const filtered = appData.kkList.filter(
+    (k) => k.head.toLowerCase().includes(query.toLowerCase()) || k.block.toLowerCase().includes(query.toLowerCase())
+  );
+  const totalJiwa = appData.kkList.reduce((s, k) => s + Number(k.members || 0), 0);
+
+  const handleSave = (e) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    if (editingId) {
+      updateAppData((prev) => ({
+        ...prev,
+        kkList: prev.kkList.map((k) =>
+          k.id === editingId ? { ...k, ...form, members: Math.max(1, Number(form.members || 1)) } : k
+        ),
+      }));
+      setEditingId(null);
+      notify('Data KK diperbarui');
+    } else {
+      const newKk = { id: `kk-${Date.now()}`, head: form.head.trim(), block: form.block.trim(), members: Math.max(1, Number(form.members || 1)), phone: form.phone.trim() };
+      updateAppData((prev) => ({
+        ...prev,
+        kkList: [...prev.kkList, newKk],
+        jimpitanRecords: [...prev.jimpitanRecords, { id: `j-${Date.now()}`, head: newKk.head, block: newKk.block, checks: [false, false, false, false] }],
+      }));
+      notify('KK baru ditambahkan');
+    }
+    setForm({ head: '', block: '', members: 3, phone: '' });
+  };
+
+  return (
+    <ModuleShell title="Data KK" subtitle={`${appData.kkList.length}/${appData.kkTarget} KK • ${totalJiwa} Jiwa`} onBack={onBack}>
+      <div className="relative">
+        <Search className="w-3.5 h-3.5 text-[#6B7678] absolute left-3.5 top-3" />
+        <input placeholder="Cari kepala keluarga / blok..." value={query} onChange={(e) => setQuery(e.target.value)} className="sg-pill rounded-2xl pl-9 pr-3 py-2 w-full outline-none" />
+      </div>
+      {isAdmin && (
+        <form onSubmit={handleSave} className="sg-pill rounded-2xl p-3 space-y-2">
+          <div className="flex items-center justify-between text-[11px] font-bold">
+            <span>Target KK: {appData.kkTarget}</span>
+            <div className="flex gap-1.5">
+              <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkTarget: Math.max(1, p.kkTarget - 5) }))} className="sg-btn px-2 py-0.5 rounded-full">-5</button>
+              <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkTarget: p.kkTarget + 5 }))} className="sg-btn px-2 py-0.5 rounded-full">+5</button>
+            </div>
+          </div>
+          <input required placeholder="Nama Kepala Keluarga" value={form.head} onChange={(e) => setForm({ ...form, head: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input required placeholder="Blok / No. Rumah" value={form.block} onChange={(e) => setForm({ ...form, block: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+            <input type="number" min={1} required value={form.members} onChange={(e) => setForm({ ...form, members: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+          </div>
+          <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingId ? 'Simpan Perubahan KK' : '+ Tambah KK'}</button>
+        </form>
+      )}
+      {filtered.length === 0 ? (
+        <p className="text-xs text-center text-[#6B7678] py-4">Data KK masih kosong. Silakan diisi oleh Admin.</p>
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((kk) => (
+            <div key={kk.id} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold truncate">{kk.head}</p>
+                <p className="text-[10px] text-[#6B7678] truncate">{kk.block} • {kk.members} Jiwa</p>
+              </div>
+              {isAdmin && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkList: p.kkList.map((x) => (x.id === kk.id ? { ...x, members: Math.max(1, x.members - 1) } : x)) }))} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center"><Minus className="w-3 h-3" /></button>
+                  <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkList: p.kkList.map((x) => (x.id === kk.id ? { ...x, members: x.members + 1 } : x)) }))} className="sg-card-sky text-white w-7 h-7 rounded-full flex items-center justify-center"><Plus className="w-3 h-3" /></button>
+                  <button type="button" onClick={() => { setEditingId(kk.id); setForm(kk); }} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]"><Edit3 className="w-3 h-3" /></button>
+                  <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkList: p.kkList.filter((x) => x.id !== kk.id) }))} className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center"><Trash2 className="w-3 h-3" /></button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </ModuleShell>
+  );
+}
+
+function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const nominal = Number(appData.jimpitanNominal || 2000);
+  const totalSaldo = appData.jimpitanRecords.reduce((s, r) => s + (r.checks || []).filter(Boolean).length, 0) * nominal;
+
+  const toggleWeek = (recId, idx) => {
+    if (!isAdmin) return notify('Login Admin untuk mengubah ceklist');
+    updateAppData((prev) => ({
+      ...prev,
+      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+        if (r.id !== recId) return r;
+        const c = [...(r.checks || [false, false, false, false])];
+        c[idx] = !c[idx];
+        return { ...r, checks: c };
+      }),
+    }));
+  };
+
+  const shareWA = () => {
+    const lines = appData.jimpitanRecords.map((r, i) => `${i + 1}. *${r.head}* (${r.block}) ${WEEKS_IN_MONTH.map((w, idx) => (r.checks?.[idx] ? `✅${w}` : `⬜${w}`)).join(' ')} = ${idr((r.checks || []).filter(Boolean).length * nominal)}`).join('\n');
+    const text = `*REKAP JIMPITAN RT 01 / RW 02 MIJEN*\nPeriode: ${appData.jimpitanMonth}\n\n${lines || '-'}\n\n*Total: ${idr(totalSaldo)}*`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  return (
+    <ModuleShell title="Jimpitan Bulanan" subtitle={`Saldo: ${idr(totalSaldo)} • ${appData.jimpitanMonth}`} onBack={onBack}>
+      <div className="flex items-center justify-between gap-2">
+        <input type="month" disabled={!isAdmin} value={appData.jimpitanMonth} onChange={(e) => updateAppData((p) => ({ ...p, jimpitanMonth: e.target.value }))} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none" />
+        <button type="button" onClick={shareWA} className="sg-card-sky text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 shrink-0"><Share2 className="w-3.5 h-3.5" /> Share WA</button>
+      </div>
+      {appData.jimpitanRecords.length === 0 ? (
+        <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data warga. Tambah Data KK terlebih dahulu.</p>
+      ) : (
+        appData.jimpitanRecords.map((rec) => (
+          <div key={rec.id} className="sg-pill rounded-2xl p-3 space-y-2">
+            <div className="flex justify-between text-xs font-extrabold"><span>{rec.head}</span><span className="text-[#4E9690]">{idr((rec.checks || []).filter(Boolean).length * nominal)}</span></div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {WEEKS_IN_MONTH.map((w, idx) => {
+                const checked = Boolean(rec.checks?.[idx]);
+                return (
+                  <button key={w} type="button" onClick={() => toggleWeek(rec.id, idx)} className={`py-1.5 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1 ${checked ? 'sg-card-sky text-white' : 'sg-btn'}`}>
+                    {checked && <Check className="w-3 h-3" />} {w}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))
+      )}
+    </ModuleShell>
+  );
+}
+
+function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '' });
+  const [corr, setCorr] = useState(String(appData.kasCorrection || 0));
+  const totalIn = appData.kasTransactions.filter((t) => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const totalOut = appData.kasTransactions.filter((t) => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const maxBar = Math.max(totalIn, totalOut, 1);
+
+  return (
+    <ModuleShell title="Buku Kas RT" subtitle={`Saldo: ${idr(kasTotal)}`} onBack={onBack}>
+      <div className="sg-pill rounded-2xl p-3 space-y-2 text-[10px]">
+        <div className="flex items-center gap-1.5 text-[11px] font-extrabold"><BarChart3 className="w-3.5 h-3.5 text-[#639AB8]" /> Grafik Keuangan</div>
+        <div className="flex items-center gap-2"><span className="w-12 font-bold text-[#4E9690]">Masuk</span><div className="flex-1 h-2.5 bg-[#DDE6E4] rounded-full overflow-hidden"><div className="h-full bg-[#4E9690]" style={{ width: `${Math.round((totalIn / maxBar) * 100)}%` }} /></div><b>{idr(totalIn)}</b></div>
+        <div className="flex items-center gap-2"><span className="w-12 font-bold text-[#C85C5C]">Keluar</span><div className="flex-1 h-2.5 bg-[#DDE6E4] rounded-full overflow-hidden"><div className="h-full bg-[#C85C5C]" style={{ width: `${Math.round((totalOut / maxBar) * 100)}%` }} /></div><b>{idr(totalOut)}</b></div>
+      </div>
+
+      {isAdmin && (
+        <>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateAppData((p) => ({
+                ...p,
+                kasTransactions: [{ id: Date.now(), ...form, amount: Number(form.amount || 0), date: new Date().toISOString().slice(0, 10) }, ...p.kasTransactions],
+              }));
+              setForm({ title: '', type: 'in', category: 'Iuran', amount: '' });
+              notify('Transaksi kas ditambahkan');
+            }}
+            className="sg-pill rounded-2xl p-3 space-y-2"
+          >
+            <input required placeholder="Uraian transaksi" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none"><option value="in">Masuk</option><option value="out">Keluar</option></select>
+              <input type="number" required placeholder="Nominal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none" />
+            </div>
+            <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">Simpan Transaksi</button>
+          </form>
+          <div className="sg-pill rounded-2xl p-3 flex gap-2">
+            <input type="number" value={corr} onChange={(e) => setCorr(e.target.value)} className="sg-pill rounded-xl px-3 py-1.5 flex-1 min-w-0 outline-none" placeholder="Koreksi (+/-)" />
+            <button type="button" onClick={() => { updateAppData((p) => ({ ...p, kasCorrection: Number(corr || 0) })); notify('Koreksi saldo diterapkan'); }} className="sg-btn px-3.5 rounded-full text-[11px] font-bold text-[#639AB8]">Koreksi</button>
+          </div>
+        </>
+      )}
+
+      {appData.kasTransactions.length === 0 ? (
+        <p className="text-xs text-center text-[#6B7678] py-4">Buku kas masih kosong (Saldo Rp0).</p>
+      ) : (
+        <div className="scroll-x-smooth">
+          <table className="w-full text-left text-[11px]">
+            <tbody>
+              {appData.kasTransactions.map((trx) => (
+                <tr key={trx.id} className="border-b border-[#E3EAE8]">
+                  <td className="py-2 pr-2"><p className="font-bold">{trx.title}</p><p className="text-[9px] text-[#6B7678]">{trx.date}</p></td>
+                  <td className={`py-2 text-right font-extrabold whitespace-nowrap ${trx.type === 'in' ? 'text-[#4E9690]' : 'text-[#C85C5C]'}`}>{trx.type === 'in' ? '+' : '-'}{idr(trx.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </ModuleShell>
+  );
+}
+
+function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ name: '', nik: '', type: 'Surat Pengantar KTP', purpose: '' });
+  return (
+    <ModuleShell title="E-Surat" subtitle="Pengajuan, Persetujuan, Arsip & Cetak" onBack={onBack}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          updateAppData((p) => ({ ...p, suratList: [{ id: Date.now(), ...form, status: 'Tunggu', archiveNumber: '', date: new Date().toISOString().slice(0, 10) }, ...p.suratList] }));
+          setForm({ name: '', nik: '', type: 'Surat Pengantar KTP', purpose: '' });
+          notify('Pengajuan E-Surat terkirim');
+        }}
+        className="sg-pill rounded-2xl p-3 space-y-2"
+      >
+        <input required placeholder="Nama Pemohon" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <input required placeholder="NIK" value={form.nik} onChange={(e) => setForm({ ...form, nik: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none"><option>Surat Pengantar KTP</option><option>Surat Keterangan Domisili</option><option>Surat Pengantar SKCK</option></select>
+        <input required placeholder="Keperluan" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">Kirim Pengajuan</button>
+      </form>
+      <div className="space-y-2">
+        {appData.suratList.map((s) => (
+          <div key={s.id} className="sg-pill rounded-2xl p-3 text-xs space-y-1.5">
+            <div className="flex justify-between gap-2"><b>{s.type}</b><span className="font-bold text-[#639AB8]">{s.status}</span></div>
+            <p className="text-[10px] text-[#6B7678]">{s.name} • NIK {s.nik} • Arsip: {s.archiveNumber || '-'}</p>
+            <div className="flex gap-1.5">
+              {isAdmin && s.status !== 'Disetujui' && (
+                <button type="button" onClick={() => { const no = `RT01-RW02/${String(s.id).slice(-4)}`; updateAppData((p) => ({ ...p, suratList: p.suratList.map((x) => (x.id === s.id ? { ...x, status: 'Disetujui', archiveNumber: no } : x)) })); notify(`Disetujui & diarsipkan (${no})`); }} className="sg-card-sky text-white px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><Archive className="w-3 h-3" /> Setujui</button>
+              )}
+              <button type="button" onClick={() => window.print()} className="sg-btn px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><Printer className="w-3 h-3" /> Cetak</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </ModuleShell>
+  );
+}
+
+function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
+  const [activeStoreId, setActiveStoreId] = useState(stores[0]?.id || null);
+  const [cart, setCart] = useState([]);
+  const [newStore, setNewStore] = useState({ name: '', wa: '' });
+  const [newProduct, setNewProduct] = useState({ name: '', price: '', photo: '' });
+  const [orderForm, setOrderForm] = useState({ customer: '', address: '', payment: 'Cash', delivery: 'Diantar' });
+
+  const activeStore = stores.find((s) => s.id === activeStoreId) || stores[0];
+  const cartTotal = cart.reduce((s, i) => s + Number(i.price || 0) * i.qty, 0);
+
+  return (
+    <ModuleShell title={activeStore?.name || 'Mega Food'} subtitle="UMKM Warga RT 01 / RW 02" onBack={onBack}>
+      {isAdmin && (
+        <div className="sg-pill rounded-2xl p-3 space-y-2">
+          <form onSubmit={(e) => { e.preventDefault(); const st = { id: `st-${Date.now()}`, name: newStore.name.trim(), wa: newStore.wa.trim(), products: [] }; updateStores((p) => [...p, st]); setActiveStoreId(st.id); setNewStore({ name: '', wa: '' }); notify('Gerai UMKM ditambahkan'); }} className="space-y-1.5">
+            <p className="text-[11px] font-extrabold">Admin: Tambah Gerai UMKM</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input required placeholder="Nama Gerai" value={newStore.name} onChange={(e) => setNewStore({ ...newStore, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+              <input required placeholder="No. WA Gerai" value={newStore.wa} onChange={(e) => setNewStore({ ...newStore, wa: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            </div>
+            <button type="submit" className="w-full sg-btn py-1.5 rounded-full text-[11px] font-bold text-[#639AB8]">+ Tambah Gerai</button>
+          </form>
+          {activeStore && (
+            <form onSubmit={(e) => { e.preventDefault(); const prod = { id: `p-${Date.now()}`, name: newProduct.name.trim(), price: Number(newProduct.price || 0), photo: newProduct.photo.trim() }; updateStores((p) => p.map((s) => (s.id === activeStore.id ? { ...s, products: [...s.products, prod] } : s))); setNewProduct({ name: '', price: '', photo: '' }); notify('Produk ditambahkan'); }} className="space-y-1.5 pt-2 border-t border-[#DDE6E4]">
+              <p className="text-[11px] font-extrabold">Tambah Menu di {activeStore.name}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input required placeholder="Nama Produk" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+                <input type="number" required placeholder="Harga" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+              </div>
+              <input placeholder="URL Foto (opsional)" value={newProduct.photo} onChange={(e) => setNewProduct({ ...newProduct, photo: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+              <button type="submit" className="w-full sg-card-sky text-white py-1.5 rounded-full text-[11px] font-bold">+ Tambah Produk</button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {stores.length === 0 ? (
+        <p className="text-xs text-center text-[#6B7678] py-4">Daftar gerai & menu masih kosong. Silakan diisi oleh Admin.</p>
+      ) : (
+        <>
+          <div className="flex gap-2 scroll-x-smooth pb-1">
+            {stores.map((st) => (
+              <button key={st.id} type="button" onClick={() => { setActiveStoreId(st.id); setCart([]); }} className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1 ${st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn'}`}>
+                <Store className="w-3 h-3" /> {st.name}
+              </button>
+            ))}
+          </div>
+          <div className="space-y-2">
+            {(activeStore?.products || []).map((p) => (
+              <div key={p.id} className="sg-pill rounded-2xl p-2.5 flex items-center gap-2.5">
+                {p.photo ? <img src={p.photo} alt={p.name} className="w-14 h-14 rounded-xl object-cover shrink-0" /> : <div className="w-14 h-14 rounded-xl bg-[#E5F0F6] shrink-0" />}
+                <div className="min-w-0 flex-1"><p className="text-xs font-extrabold truncate">{p.name}</p><p className="text-[11px] font-bold text-[#639AB8]">{idr(p.price)}</p></div>
+                <button type="button" onClick={() => { setCart((prev) => { const f = prev.find((i) => i.id === p.id); return f ? prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...prev, { ...p, qty: 1 }]; }); notify(`${p.name} masuk keranjang`); }} className="shrink-0 sg-card-peach px-3 py-1.5 rounded-full text-[10px] font-extrabold">+ Keranjang</button>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); if (!cart.length) return notify('Pilih minimal 1 produk'); const items = cart.map((i, idx) => `${idx + 1}. ${i.name} (${i.qty}x) = ${idr(i.price * i.qty)}`).join('\n'); const msg = `Halo *${activeStore.name}*,\nSaya mau pesan:\n\n${items}\n\n*Total: ${idr(cartTotal)}*\nNama: ${orderForm.customer}\nAlamat: ${orderForm.address}\nPembayaran: ${orderForm.payment}\nPengambilan: ${orderForm.delivery}`; window.open(`https://wa.me/${toWaPhone(activeStore.wa)}?text=${encodeURIComponent(msg)}`, '_blank'); }} className="sg-pill rounded-2xl p-3 space-y-2">
+            <div className="flex justify-between text-xs font-extrabold"><span>Keranjang ({cart.reduce((s, i) => s + i.qty, 0)})</span><button type="button" onClick={() => setCart([])} className="text-[#C85C5C] text-[10px]">Kosongkan</button></div>
+            {cart.map((c) => <div key={c.id} className="flex justify-between text-[11px] bg-white/75 rounded-xl px-2.5 py-1.5"><span>{c.name} ({c.qty}x)</span><b>{idr(c.price * c.qty)}</b></div>)}
+            <input required placeholder="Nama Pelanggan" value={orderForm.customer} onChange={(e) => setOrderForm({ ...orderForm, customer: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+            <input required placeholder="Alamat / Lokasi" value={orderForm.address} onChange={(e) => setOrderForm({ ...orderForm, address: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+            <div className="grid grid-cols-2 gap-2">
+              <select value={orderForm.payment} onChange={(e) => setOrderForm({ ...orderForm, payment: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none"><option>Cash</option><option>Transfer</option></select>
+              <select value={orderForm.delivery} onChange={(e) => setOrderForm({ ...orderForm, delivery: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none"><option>Diantar</option><option>Diambil di Gerai</option></select>
+            </div>
+            <button type="submit" className="w-full sg-card-sky text-white py-2.5 rounded-full text-xs font-extrabold flex items-center justify-center gap-1.5"><Send className="w-3.5 h-3.5" /> Checkout WA ({idr(cartTotal)})</button>
+          </form>
+        </>
+      )}
+    </ModuleShell>
+  );
+}
+
+function RondaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ day: '', regu: '', membersText: '' });
+  return (
+    <ModuleShell title="Jaga Warga" subtitle="Jadwal Ronda & Publikasi Beranda" onBack={onBack}>
+      {isAdmin && (
+        <div className="sg-pill rounded-2xl p-3 space-y-2">
+          <div className="flex justify-between items-center text-[11px] font-bold">
+            <span>Terbitkan ke Beranda</span>
+            <button type="button" onClick={() => { updateAppData((p) => ({ ...p, rondaPublished: !p.rondaPublished })); notify('Status terbit diperbarui'); }} className={`px-3 py-1 rounded-full ${appData.rondaPublished ? 'sg-card-sky text-white' : 'sg-btn'}`}>{appData.rondaPublished ? 'Terbit' : 'Draft'}</button>
+          </div>
+          <form onSubmit={(e) => { e.preventDefault(); const members = form.membersText.split(',').map((m) => m.trim()).filter(Boolean); updateAppData((p) => ({ ...p, rondaSchedule: [...p.rondaSchedule, { id: `r-${Date.now()}`, day: form.day, regu: form.regu, members }] })); setForm({ day: '', regu: '', membersText: '' }); notify('Jadwal ronda disimpan'); }} className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-2">
+              <input required placeholder="Hari" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+              <input required placeholder="Regu" value={form.regu} onChange={(e) => setForm({ ...form, regu: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            </div>
+            <input required placeholder="Nama warga (pisahkan koma)" value={form.membersText} onChange={(e) => setForm({ ...form, membersText: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+            <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">+ Simpan Jadwal</button>
+          </form>
+        </div>
+      )}
+      {appData.rondaSchedule.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Jadwal ronda belum diisi.</p> : appData.rondaSchedule.map((r) => (
+        <div key={r.id} className="sg-pill rounded-2xl p-3 text-xs"><div className="flex justify-between font-extrabold"><span>{r.day}</span><span className="text-[#639AB8]">{r.regu}</span></div><p className="text-[11px] text-[#6B7678] mt-1">{r.members.join(' • ')}</p></div>
+      ))}
+    </ModuleShell>
+  );
+}
+
+function AduanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ title: '', category: 'Lampu PJU' });
+  const [replies, setReplies] = useState({});
+  return (
+    <ModuleShell title="Aduan Warga" subtitle="Lampu PJU • Kebersihan • Keamanan" onBack={onBack}>
+      <form onSubmit={(e) => { e.preventDefault(); updateAppData((p) => ({ ...p, aduanList: [{ id: Date.now(), ...form, status: 'Aktif', reply: '' }, ...p.aduanList] })); setForm({ title: '', category: 'Lampu PJU' }); notify('Aduan terkirim'); }} className="sg-pill rounded-2xl p-3 space-y-2">
+        <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none"><option>Lampu PJU</option><option>Kebersihan</option><option>Keamanan Lingkungan</option></select>
+        <input required placeholder="Detail aduan..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">Kirim Aduan</button>
+      </form>
+      {appData.aduanList.map((a) => (
+        <div key={a.id} className="sg-pill rounded-2xl p-3 text-xs space-y-1.5">
+          <div className="flex justify-between"><span className="font-bold text-[#639AB8]">{a.category}</span><span className="font-bold">{a.status}</span></div>
+          <p className="font-extrabold">{a.title}</p>
+          {a.reply && <p className="bg-white/75 rounded-xl p-2 text-[11px]"><b>Admin:</b> {a.reply}</p>}
+          {isAdmin && (
+            <div className="flex gap-1.5">
+              <input placeholder="Tanggapan..." value={replies[a.id] ?? a.reply ?? ''} onChange={(e) => setReplies((p) => ({ ...p, [a.id]: e.target.value }))} className="sg-pill rounded-xl px-2.5 py-1.5 flex-1 min-w-0 outline-none" />
+              <button type="button" onClick={() => { updateAppData((p) => ({ ...p, aduanList: p.aduanList.map((x) => (x.id === a.id ? { ...x, reply: replies[a.id] || x.reply, status: 'Selesai' } : x)) })); notify('Tanggapan disimpan'); }} className="sg-card-sky text-white px-3 rounded-xl text-[10px] font-bold">Balas</button>
+            </div>
+          )}
+        </div>
+      ))}
+    </ModuleShell>
+  );
+}
+
+function AssetsModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [assetForm, setAssetForm] = useState({ name: '', qty: 1, condition: 'Baik' });
+  const [loanForm, setLoanForm] = useState({ borrower: '', assetName: '', date: '' });
+  return (
+    <ModuleShell title="Aset RT" subtitle="Inventaris & Peminjaman" onBack={onBack}>
+      {isAdmin && (
+        <form onSubmit={(e) => { e.preventDefault(); updateAppData((p) => ({ ...p, assets: [...p.assets, { id: Date.now(), ...assetForm, qty: Number(assetForm.qty || 1) }] })); setAssetForm({ name: '', qty: 1, condition: 'Baik' }); notify('Aset ditambahkan'); }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <input required placeholder="Nama aset" value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="number" min={1} value={assetForm.qty} onChange={(e) => setAssetForm({ ...assetForm, qty: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <select value={assetForm.condition} onChange={(e) => setAssetForm({ ...assetForm, condition: e.target.value })} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none"><option>Baik</option><option>Rusak</option></select>
+          </div>
+          <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">+ Simpan Aset</button>
+        </form>
+      )}
+      {appData.assets.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Daftar aset RT masih kosong. Silakan diisi oleh Admin.</p> : appData.assets.map((a) => (
+        <div key={a.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center text-xs"><div><b>{a.name}</b><p className="text-[10px] text-[#6B7678]">Jumlah: {a.qty}</p></div><span className="font-bold">{a.condition}</span></div>
+      ))}
+      <form onSubmit={(e) => { e.preventDefault(); updateAppData((p) => ({ ...p, assetLoans: [{ id: `ln-${Date.now()}`, ...loanForm, status: 'Tunggu' }, ...p.assetLoans] })); setLoanForm({ borrower: '', assetName: '', date: '' }); notify('Pengajuan pinjaman terkirim'); }} className="sg-pill rounded-2xl p-3 space-y-2">
+        <p className="text-[11px] font-extrabold">Form Pengajuan Pinjaman Aset</p>
+        <input required placeholder="Nama Peminjam" value={loanForm.borrower} onChange={(e) => setLoanForm({ ...loanForm, borrower: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+        <input required placeholder="Nama Aset yang dipinjam" value={loanForm.assetName} onChange={(e) => setLoanForm({ ...loanForm, assetName: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+        <input type="date" required value={loanForm.date} onChange={(e) => setLoanForm({ ...loanForm, date: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+        <button type="submit" className="w-full sg-btn py-2 rounded-full text-xs font-bold text-[#639AB8]">Ajukan Pinjaman</button>
+      </form>
+    </ModuleShell>
+  );
+}
+
+function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ title: '', date: '', photo: '' });
+  return (
+    <ModuleShell title="Galeri Kegiatan" subtitle="Minimal 4 Foto & Tanggal Kegiatan" onBack={onBack}>
+      {isAdmin && (
+        <form onSubmit={(e) => { e.preventDefault(); updateAppData((p) => ({ ...p, gallery: [{ id: Date.now(), ...form }, ...p.gallery] })); setForm({ title: '', date: '', photo: '' }); notify('Foto ditambahkan'); }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <p className="text-[11px] font-extrabold flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5 text-[#639AB8]" /> Admin: Tambah Foto</p>
+          <input required placeholder="Judul kegiatan" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none" />
+            <input required placeholder="URL Foto" value={form.photo} onChange={(e) => setForm({ ...form, photo: e.target.value })} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none" />
+          </div>
+          <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">+ Tambah Foto</button>
+        </form>
+      )}
+      {appData.gallery.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada foto kegiatan.</p> : (
+        <div className="grid grid-cols-2 gap-2.5">{appData.gallery.map((g) => <div key={g.id} className="sg-pill rounded-2xl overflow-hidden"><img src={g.photo} alt={g.title} className="w-full h-24 object-cover" /><div className="p-2"><p className="text-[11px] font-extrabold truncate">{g.title}</p><p className="text-[10px] text-[#6B7678]">{g.date}</p></div></div>)}</div>
+      )}
+    </ModuleShell>
+  );
+}
+
+function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ name: '', role: '', phone: '', photo: '' });
+  return (
+    <ModuleShell title="Struktur Pengurus" subtitle="RT 01 / RW 02 Desa Mijen" onBack={onBack}>
+      {isAdmin && (
+        <form onSubmit={(e) => { e.preventDefault(); updateAppData((p) => ({ ...p, pengurus: [...p.pengurus, { id: Date.now(), ...form }] })); setForm({ name: '', role: '', phone: '', photo: '' }); notify('Pengurus ditambahkan'); }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="Nama" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <input required placeholder="Jabatan" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="No. WA" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <input placeholder="URL Foto (opsional)" value={form.photo} onChange={(e) => setForm({ ...form, photo: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+          </div>
+          <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">+ Simpan Pengurus</button>
+        </form>
+      )}
+      {appData.pengurus.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data pengurus.</p> : appData.pengurus.map((p) => (
+        <div key={p.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center text-xs">
+          <div><p className="font-extrabold">{p.name}</p><p className="text-[10px] text-[#639AB8]">{p.role}</p></div>
+          <a href={`https://wa.me/${toWaPhone(p.phone)}`} target="_blank" rel="noreferrer" className="sg-btn px-3 py-1.5 rounded-full font-bold text-[#4E9690] flex items-center gap-1"><Phone className="w-3 h-3" /> WA</a>
+        </div>
+      ))}
+    </ModuleShell>
+  );
+}
+
+function PanicModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [selectedType, setSelectedType] = useState('Kebakaran');
+  const types = ['Kebakaran', 'Pencurian', 'Keributan', 'Bencana'];
+  return (
+    <ModuleShell title="Panic Button" subtitle="Darurat RT 01 / RW 02 Mijen" onBack={onBack}>
+      <div className="grid grid-cols-2 gap-2">
+        {types.map((t) => (
+          <button key={t} type="button" onClick={() => setSelectedType(t)} className={`py-2 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${selectedType === t ? 'bg-[#C85C5C] text-white' : 'sg-btn'}`}><ShieldAlert className="w-3.5 h-3.5" /> {t}</button>
+        ))}
+      </div>
+      {appData.emergencyContacts.map((c) => (
+        <div key={c.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold truncate">{c.label}</p>
+            {isAdmin ? (
+              <input value={c.phone} onChange={(e) => updateAppData((p) => ({ ...p, emergencyContacts: p.emergencyContacts.map((x) => (x.id === c.id ? { ...x, phone: e.target.value } : x)) }))} className="sg-pill rounded-lg px-2 py-0.5 text-[11px] mt-1 w-full outline-none" />
+            ) : <p className="text-[10px] text-[#6B7678]">{c.phone || 'Belum diisi'}</p>}
+          </div>
+          <button type="button" onClick={() => { const p = toWaPhone(c.phone); if (!p) return notify(`Nomor ${c.label} belum diisi`); window.open(`https://wa.me/${p}?text=${encodeURIComponent(`DARURAT *${selectedType}* di Jl. Senggreng RT 01/RW 02 Desa Mijen, Kebonagung, Demak.`)}`, '_blank'); }} className="shrink-0 bg-[#C85C5C] text-white px-3 py-2 rounded-full text-[11px] font-extrabold">Hubungi</button>
+        </div>
+      ))}
+    </ModuleShell>
+  );
+}
