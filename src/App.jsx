@@ -462,23 +462,23 @@ function SenggrengGoApp() {
     return (
       <div
         onClick={playWelcomeAudio}
-        className="min-h-screen sg-bg flex flex-col items-center justify-center p-6 relative overflow-hidden cursor-pointer"
+        className="min-h-screen sg-bg flex flex-col items-center justify-center px-5 py-10 relative overflow-hidden cursor-pointer select-none"
       >
         <style>{softStyles}</style>
-        <div className="absolute -bottom-24 -left-16 w-80 h-80 rounded-full bg-[#9AC5DE]/40 blur-2xl" />
-        <div className="absolute -top-20 -right-16 w-72 h-72 rounded-full bg-[#C8D69B]/45 blur-2xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#9AC5DE]/40 blur-3xl" />
+        <div className="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-[#C8D69B]/40 blur-3xl" />
 
-        <div className="sg-card rounded-[2.5rem] p-8 w-full max-w-xs flex flex-col items-center text-center relative z-10">
-          <div className="w-24 h-24 rounded-full sg-card-mint flex items-center justify-center mb-5 splash-logo-wave">
-            <Sparkles className="w-11 h-11 text-white" />
+        <div className="sg-card rounded-[2.5rem] px-7 py-8 w-full max-w-[340px] flex flex-col items-center text-center relative z-10">
+          <div className="w-20 h-20 rounded-full sg-card-mint flex items-center justify-center mb-5 splash-logo-wave shrink-0">
+            <Sparkles className="w-9 h-9 text-white" />
           </div>
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#639AB8]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#639AB8]">
             Sugeng Rawuh di
           </p>
-          <h1 className="text-2xl font-extrabold text-[#3D4648] tracking-tight mt-0.5">
+          <h1 className="text-2xl font-extrabold text-[#3D4648] tracking-tight mt-1 leading-tight">
             SENGGRENG GO
           </h1>
-          <p className="text-[11px] text-[#6B7678] mt-1 mb-5">
+          <p className="text-xs text-[#6B7678] mt-1.5 mb-6 leading-relaxed">
             Jl. Senggreng RT 01 / RW 02 • Desa Mijen
           </p>
           <div className="w-full h-3 rounded-full sg-pill overflow-hidden p-0.5">
@@ -490,8 +490,8 @@ function SenggrengGoApp() {
               }}
             />
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#639AB8] mt-2.5">
-            <Volume2 className="w-3.5 h-3.5" />
+          <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#639AB8] mt-3">
+            <Volume2 className="w-3.5 h-3.5 shrink-0" />
             <span>Memuat... {progress}%</span>
           </div>
         </div>
@@ -500,7 +500,7 @@ function SenggrengGoApp() {
   }
 
   return (
-    <div className="min-h-screen sg-bg text-[#3D4648] pb-28 w-full max-w-full overflow-x-hidden font-sans">
+    <div className="min-h-screen sg-bg text-[#3D4648] pb-28 w-full max-w-full overflow-x-hidden font-sans antialiased">
       <style>{softStyles}</style>
 
       {toast && (
@@ -511,8 +511,8 @@ function SenggrengGoApp() {
       )}
 
       {/* HEADER */}
-      <header className="no-print sticky top-0 z-30 sg-bg/90 backdrop-blur-md px-4 pt-4 pb-3 border-b border-white/50">
-        <div className="max-w-md mx-auto flex items-center justify-between gap-2">
+      <header className="no-print sticky top-0 z-30 bg-[#F4ECE4]/85 backdrop-blur-md px-4 pt-3.5 pb-3 border-b border-white/60">
+        <div className="max-w-md mx-auto flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold text-[#6B7678] truncate">
               {isAdmin ? `Admin • ${adminUser?.email || 'Pengurus'}` : 'Jl. Senggreng RT 01 / RW 02 Mijen'}
@@ -530,11 +530,11 @@ function SenggrengGoApp() {
                 setShowAuthModal(true);
               }
             }}
-            className={`shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 ${
-              isAdmin ? 'sg-card-sky text-white' : 'sg-btn text-[#639AB8]'
+            className={`shrink-0 px-3.5 py-2 rounded-full text-[11px] font-bold flex items-center gap-1.5 ${
+              isAdmin ? 'sg-card-sky text-white' : 'sg-btn text-[#3D4648]'
             }`}
           >
-            {isAdmin ? <LogOut className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+            {isAdmin ? <LogOut className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5 text-[#639AB8]" />}
             {isAdmin ? 'Keluar' : 'Admin'}
           </button>
         </div>
@@ -593,27 +593,27 @@ function SenggrengGoApp() {
       )}
 
       {/* KONTEN UTAMA */}
-      <main className="px-4 pt-3 max-w-md mx-auto space-y-4">
+      <main className="px-4 pt-3.5 max-w-md mx-auto space-y-4">
         {activeTab === 'home' && (
           <>
             <div className="sg-card rounded-[2rem] p-5 relative overflow-hidden">
               <div
-                className="absolute -bottom-10 -right-8 w-44 h-32 rounded-tl-[3.5rem] opacity-85"
+                className="pointer-events-none absolute -bottom-10 -right-8 w-40 h-32 rounded-tl-[3.5rem] opacity-80"
                 style={{ background: 'linear-gradient(135deg, #9AC5DE 0%, #73B8B2 100%)' }}
               />
               <div className="relative z-10 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EBF3F1] text-[#639AB8] text-[10px] font-bold mb-2">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#EBF3F1] text-[#639AB8] text-[10px] font-bold mb-2">
                     RT 01 / RW 02 • {syncStatus}
                   </span>
-                  <h2 className="text-xl font-extrabold text-[#3D4648]">{idr(kasTotal)}</h2>
+                  <h2 className="text-2xl font-extrabold text-[#3D4648] tracking-tight">{idr(kasTotal)}</h2>
                   <p className="text-[11px] text-[#6B7678] mt-0.5">
                     Saldo Buku Kas • {totalMembers} Jiwa
                   </p>
                 </div>
                 <div className="w-16 h-16 rounded-full sg-card-peach flex flex-col items-center justify-center shrink-0">
-                  <span className="text-sm font-extrabold text-[#3D4648]">{kkCount}</span>
-                  <span className="text-[9px] font-bold text-[#6B7678]">KK</span>
+                  <span className="text-base font-extrabold text-[#3D4648] leading-none">{kkCount}</span>
+                  <span className="text-[9px] font-bold text-[#6B7678] mt-0.5">KK</span>
                 </div>
               </div>
             </div>
@@ -624,12 +624,12 @@ function SenggrengGoApp() {
                   <p className="text-[10px] font-bold uppercase text-[#639AB8]">
                     Jaga Warga Terbit • {todayRonda.day} ({todayRonda.regu})
                   </p>
-                  <p className="text-xs font-extrabold truncate">{todayRonda.members.join(', ')}</p>
+                  <p className="text-xs font-extrabold truncate mt-0.5">{todayRonda.members.join(', ')}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActiveTab('ronda')}
-                  className="sg-btn px-3 py-1.5 rounded-full text-[10px] font-bold text-[#639AB8] shrink-0"
+                  className="sg-btn px-3.5 py-1.5 rounded-full text-[10px] font-bold text-[#639AB8] shrink-0"
                 >
                   Jadwal
                 </button>
@@ -641,9 +641,9 @@ function SenggrengGoApp() {
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#6B7678]">
                   Layanan Warga
                 </h3>
-                <span className="text-[10px] font-semibold text-[#639AB8]">12 Modul</span>
+                <span className="text-[10px] font-bold text-[#639AB8]">12 Modul</span>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5">
+              <div className="grid grid-cols-3 gap-2.5">
                 {tiles.map((t) => {
                   const Icon = FEATURE_ICONS[t.id] || Home;
                   const iconBg =
@@ -659,13 +659,13 @@ function SenggrengGoApp() {
                       key={t.id}
                       type="button"
                       onClick={() => setActiveTab(t.id)}
-                      className="sg-card rounded-2xl p-2.5 flex flex-col items-center justify-center text-center min-w-0 overflow-hidden active:scale-95 transition"
+                      className="sg-card rounded-2xl px-2 py-3 flex flex-col items-center justify-center text-center min-w-0 overflow-hidden active:scale-95 transition"
                     >
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 mb-1.5 ${iconBg}`}>
-                        <Icon className="w-4.5 h-4.5" />
+                        <Icon className="w-5 h-5" />
                       </div>
                       <span className="text-[9px] font-bold text-[#639AB8] w-full truncate">{t.stat}</span>
-                      <span className="text-[10px] font-extrabold w-full truncate mt-0.5">{t.title}</span>
+                      <span className="text-[11px] font-extrabold text-[#3D4648] w-full truncate mt-0.5">{t.title}</span>
                     </button>
                   );
                 })}
