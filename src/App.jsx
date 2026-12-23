@@ -1587,7 +1587,7 @@ Hapus
 type="button"
 onClick={() => handleDeleteStore(st.id, st.name)}
 aria-label={'Hapus gerai ' + st.name}
-              className={'rounded-full p-0.5 ' + (st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'hover:bg-black/10 text-[#3D4648]')}
+className={'rounded-full p-0.5 ' + (st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'hover:bg-black/10 text-[#3D4648]')}
 >
 <Trash2 className="w-3 h-3" />
 </button>
