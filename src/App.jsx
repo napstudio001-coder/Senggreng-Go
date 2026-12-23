@@ -1738,7 +1738,6 @@ className="sg-pill rounded-2xl p-3 space-y-2"
       ))}
     </ModuleShell>
   );
-}
 
 function AduanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ title: '', category: 'Lampu PJU', photo: '' });
