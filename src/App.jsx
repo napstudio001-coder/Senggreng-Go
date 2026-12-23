@@ -2144,6 +2144,135 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   );
 }
 
+function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const nominal = Number(appData.jimpitanNominal || 5000);
+  const currentMonth = appData.jimpitanMonth || '2026-12';
+  const [selectedYear, setSelectedYear] = useState(() => (currentMonth.split('-')[0] || '2027'));
+  const [tab, setTab] = useState('monthly'); // 'monthly' | 'yearly'
+  const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+
+  const totalSaldo = appData.jimpitanRecords.reduce((s, r) => s + (r.checks || []).filter(Boolean).length, 0) * nominal;
+
+  const getChecksForMonth = (rec, ym) => {
+    if (rec.yearlyChecks && Array.isArray(rec.yearlyChecks[ym])) return rec.yearlyChecks[ym];
+    if (ym === currentMonth && Array.isArray(rec.checks)) return rec.checks;
+    return [false, false, false, false];
+  };
+
+  const getYearStats = (rec, year) => {
+    let paidWeeks = 0;
+    MONTHS.forEach((m) => {
+      const ym = `${year}-${m}`;
+      paidWeeks += getChecksForMonth(rec, ym).filter(Boolean).length;
+    });
+    const totalWeeks = 48;
+    const paidAmount = paidWeeks * nominal;
+    const targetAmount = totalWeeks * nominal;
+    const remainWeeks = Math.max(0, totalWeeks - paidWeeks);
+    return { paidWeeks, totalWeeks, paidAmount, targetAmount, remainWeeks, remainAmount: remainWeeks * nominal };
+  };
+
+  const toggleWeek = (recId, idx) => {
+    if (!isAdmin) return notify('Login Admin untuk mengubah ceklist');
+    updateAppData((prev) => ({
+      ...prev,
+      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+        if (r.id !== recId) return r;
+        const c = [...(r.checks || [false, false, false, false])];
+        c[idx] = !c[idx];
+        const ym = prev.jimpitanMonth || currentMonth;
+        return {
+          ...r,
+          checks: c,
+          yearlyChecks: { ...(r.yearlyChecks || {}), [ym]: c },
+        };
+      }),
+    }));
+  };
+
+  const addRapelWeeks = (recId, weeksToAdd) => {
+    if (!isAdmin) return notify('Login Admin untuk mengubah data');
+    updateAppData((prev) => ({
+      ...prev,
+      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+        if (r.id !== recId) return r;
+        const yc = { ...(r.yearlyChecks || {}) };
+        let remaining = weeksToAdd;
+        for (let i = 0; i < MONTHS.length && remaining > 0; i++) {
+          const ym = `${selectedYear}-${MONTHS[i]}`;
+          const arr = [...getChecksForMonth(r, ym)];
+          for (let w = 0; w < 4 && remaining > 0; w++) {
+            if (!arr[w]) {
+              arr[w] = true;
+              remaining--;
+            }
+          }
+          yc[ym] = arr;
+        }
+        const activeChecks = yc[prev.jimpitanMonth || currentMonth] || r.checks || [false, false, false, false];
+        return { ...r, yearlyChecks: yc, checks: activeChecks };
+      }),
+    }));
+    notify(`Berhasil menambahkan ${weeksToAdd} minggu (${selectedYear})`);
+  };
+
+  const payFullYear = (recId) => {
+    if (!isAdmin) return notify('Login Admin untuk melunasi 1 tahun');
+    updateAppData((prev) => ({
+      ...prev,
+      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+        if (r.id !== recId) return r;
+        const yc = { ...(r.yearlyChecks || {}) };
+        MONTHS.forEach((m) => {
+          yc[`${selectedYear}-${m}`] = [true, true, true, true];
+        });
+        const activeYm = prev.jimpitanMonth || currentMonth;
+        const activeChecks = activeYm.startsWith(selectedYear) ? [true, true, true, true] : r.checks;
+        return { ...r, yearlyChecks: yc, checks: activeChecks };
+      }),
+    }));
+    notify(`Lunas 1 tahun (${selectedYear}) tersimpan`);
+  };
+
+  const resetYear = (recId) => {
+    if (!isAdmin) return notify('Login Admin untuk mereset data');
+    updateAppData((prev) => ({
+      ...prev,
+      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+        if (r.id !== recId) return r;
+        const yc = { ...(r.yearlyChecks || {}) };
+        MONTHS.forEach((m) => {
+          yc[`${selectedYear}-${m}`] = [false, false, false, false];
+        });
+        const activeYm = prev.jimpitanMonth || currentMonth;
+        const activeChecks = activeYm.startsWith(selectedYear) ? [false, false, false, false] : r.checks;
+        return { ...r, yearlyChecks: yc, checks: activeChecks };
+      }),
+    }));
+    notify(`Data tahun ${selectedYear} direset`);
+  };
+
+  const totalYearlySaldo = appData.jimpitanRecords.reduce((s, r) => s + getYearStats(r, selectedYear).paidAmount, 0);
+
+  const shareWA = () => {
+    if (tab === 'yearly') {
+      const lines = appData.jimpitanRecords.map((r, i) => {
+        const st = getYearStats(r, selectedYear);
+        const status = st.remainWeeks === 0 ? '✅ LUNAS' : `Kurang ${st.remainWeeks} mgg (${idr(st.remainAmount)})`;
+        return `${i + 1}. *${r.head}* (${r.block}) — ${st.paidWeeks}/${st.totalWeeks} mgg (${idr(st.paidAmount)}) | ${status}`;
+      }).join('\n');
+      const text = `*REKAP JIMPITAN TAHUNAN ${selectedYear}*\n*RT 01 / RW 02 MIJEN*\n\n${lines || '-'}\n\n*Total Masuk ${selectedYear}: ${idr(totalYearlySaldo)}*`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      return;
+    }
+    const lines = appData.jimpitanRecords.map((r, i) => `${i + 1}. *${r.head}* (${r.block}) ${WEEKS_IN_MONTH.map((w, idx) => (r.checks?.[idx] ? `✅${w}` : `⬜${w}`)).join(' ')} = ${idr((r.checks || []).filter(Boolean).length * nominal)}`).join('\n');
+    const text = `*REKAP JIMPITAN RT 01 / RW 02 MIJEN*\nPeriode: ${appData.jimpitanMonth}\n\n${lines || '-'}\n\n*Total: ${idr(totalSaldo)}*`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  };
+
+  return (
+    <ModuleShell
+      title={tab === 'monthly' ? 'Jimpitan Bulanan' : `Jimpitan Tahun ${selectedYear}`}
 function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ name: '', role: '', phone: '', photo: '' });
   const [editingId, setEditingId] = useState(null);
@@ -2151,6 +2280,21 @@ function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const resetForm = () => {
     setEditingId(null);
     setForm({ name: '', role: '', phone: '', photo: '' });
+  };
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1500000) {
+      notify('Ukuran foto maksimal 1.5 MB agar aplikasi tetap ringan');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setForm((prev) => ({ ...prev, photo: reader.result }));
+      notify('Foto berhasil dimuat');
+    };
+    reader.readAsDataURL(file);
   };
 
   return (
@@ -2172,10 +2316,19 @@ function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             <input required placeholder="Nama" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
             <input required placeholder="Jabatan" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 items-center">
             <input required placeholder="No. WA" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-            <input placeholder="URL Foto (opsional)" value={form.photo} onChange={(e) => setForm({ ...form, photo: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <label className="sg-btn rounded-xl px-3 py-1.5 text-center text-[11px] font-bold text-[#4E9690] cursor-pointer truncate">
+              {form.photo ? 'Ganti Foto' : 'Upload Foto'}
+              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+            </label>
           </div>
+          {form.photo && (
+            <div className="flex items-center gap-2 pt-1">
+              <img src={form.photo} alt="Preview" className="w-10 h-10 rounded-full object-cover border border-black/10" />
+              <button type="button" onClick={() => setForm((prev) => ({ ...prev, photo: '' }))} className="text-[10px] font-bold text-[#C85C5C]">Hapus foto</button>
+            </div>
+          )}
           <div className="flex gap-2">
             <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingId ? 'Simpan Perubahan' : '+ Simpan Pengurus'}</button>
             {editingId && <button type="button" onClick={resetForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>}
@@ -2184,7 +2337,16 @@ function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
       )}
       {appData.pengurus.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data pengurus.</p> : appData.pengurus.map((p) => (
         <div key={p.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
-          <div className="min-w-0"><p className="font-extrabold truncate">{p.name}</p><p className="text-[10px] text-[#639AB8] truncate">{p.role}</p></div>
+          <div className="flex items-center gap-2.5 min-w-0">
+            {p.photo ? (
+              <img src={p.photo} alt={p.name} className="w-10 h-10 rounded-full object-cover shrink-0 border border-black/5" />
+            ) : (
+              <div className="w-10 h-10 rounded-full sg-card-sky text-white font-extrabold flex items-center justify-center shrink-0 text-sm">
+                {(p.name || '?').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0"><p className="font-extrabold truncate">{p.name}</p><p className="text-[10px] text-[#639AB8] truncate">{p.role}</p></div>
+          </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <a href={`https://wa.me/${toWaPhone(p.phone)}`} target="_blank" rel="noreferrer" className="sg-btn px-3 py-1.5 rounded-full font-bold text-[#4E9690] flex items-center gap-1"><Phone className="w-3 h-3" /> WA</a>
             {isAdmin && (
@@ -2199,7 +2361,6 @@ function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     </ModuleShell>
   );
 }
-
 function PanicModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [selectedType, setSelectedType] = useState('Kebakaran');
   const types = ['Kebakaran', 'Pencurian', 'Keributan', 'Bencana'];
