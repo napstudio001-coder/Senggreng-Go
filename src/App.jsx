@@ -1506,7 +1506,7 @@ return (
 onSubmit={(e) => {
 e.preventDefault();
 const st = {
-id: ⁠st-${Date.now()}⁠,
+id: ⁠\st-${Date.now()}⁠,
 name: newStore.name.trim(),
 wa: newStore.wa.trim(),
 description: newStore.description.trim(),
@@ -1532,7 +1532,7 @@ className="space-y-1.5"
 onSubmit={(e) => {
 e.preventDefault();
 const prod = {
-id: ⁠p-${Date.now()}⁠,
+id: \⁠p-${Date.now()}⁠,
 name: newProduct.name.trim(),
 price: Number(newProduct.price || 0),
 photo: newProduct.photo,
@@ -1587,7 +1587,7 @@ Hapus
 type="button"
 onClick={() => handleDeleteStore(st.id, st.name)}
 aria-label={⁠Hapus gerai ${st.name}⁠}
-className={⁠rounded-full p-0.5 ${st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'text-[#C85C5C] hover:bg-[#FCE7E7]'}⁠}
+className={⁠rounded-full p-0.5 ${st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'hover:bg-black/10 text-[#3D4648]'}⁠}
 >
 <Trash2 className="w-3 h-3" />
 </button>
@@ -1614,7 +1614,7 @@ setCart((prev) => {
 const f = prev.find((i) => i.id === p.id);
 return f ? prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...prev, { ...p, qty: 1 }];
 });
-notify(⁠${p.name} masuk keranjang⁠);
+notify(⁠\${p.name} masuk keranjang⁠);
 }}
 className="sg-card-peach px-3 py-1.5 rounded-full text-[10px] font-extrabold"
 >
