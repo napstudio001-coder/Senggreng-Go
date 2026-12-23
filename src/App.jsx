@@ -1578,7 +1578,7 @@ Hapus
 <>
 <div className="flex gap-2 scroll-x-smooth pb-1">
 {stores.map((st) => (
-<div key={st.id} className={⁠px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1.5 ${st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn'}⁠}>
+<div key={st.id} className={'px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1.5 ' + (st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn')}>
 <button type="button" onClick={() => { setActiveStoreId(st.id); setCart([]); }} className="flex items-center gap-1">
 <Store className="w-3 h-3" /> {st.name}
 </button>
