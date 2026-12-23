@@ -69,6 +69,110 @@ const DOC_ID = 'senggreng_go_v1';
 const ALLOWED_ADMIN_EMAILS = ['admin@senggreng.id'];
 const WEEKS_IN_MONTH = ['M1', 'M2', 'M3', 'M4'];
 
+const PEMDES_MIJEN_LOGO_URL =
+  'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/No_image_available.svg/240px-No_image_available.svg.png';
+
+const SEED_KK_HEADS = [
+  'Bpk. Anto',
+  'Bpk. Yoga',
+  'Bpk. Alhadi',
+  'Ibu. Surati',
+  'Bpk. Sasmito',
+  'Bpk. Baidi',
+  'Bpk. Wakhid',
+  'Bpk. Suprapto',
+  'Bpk. Jasmani',
+  'Bpk. Yusman',
+  'Bpk. Syakir',
+  'Bpk. H. Mukhid',
+  'Bpk. Syaeful',
+  'Bpk. Abdul Azis',
+  'Bpk. Siswoyo',
+  "Bpk. Dya'ul",
+  'Bpk. Nur Ikhsan',
+  'Bpk. Sunoto',
+  'Bpk. Swarso',
+  'Bpk. Ulinuha',
+  'Bpk. Mahfudhon',
+  'Bpk. Kapri',
+  'Bpk. Ardi',
+  'Bpk. Rudi',
+  'Bpk. Suyatno',
+  'Bpk. Hadiprayitno',
+  'Bpk. Farkhan',
+  'Bpk. Supriyono',
+  'Bpk. Nasirun',
+  'Bpk. Kaeroni',
+  'Bpk. Edi',
+  'Bpk. Ali Murtadho',
+  'Bpk. Surohadi',
+  'Bpk. Hartono',
+  'Bpk. Abdul Mukhid',
+  'Bpk. Sarno',
+  'Bpk. Joko Susilo',
+  'Ibu. Narsih',
+  'Bpk. Sapto',
+  'Bpk. Sadiman',
+  'Bpk. Didik Stiyawan',
+  'Bpk. Slamet',
+  'Bpk. Warjo',
+  'Bpk. Ali Mahmudi',
+  'Bpk. Rifai',
+  'Ibu. Hj. Lismuati',
+  'Bpk. H. Rohadi',
+  'Bpk. Sofyan',
+  'Bpk. Sulkhan',
+  'Bpk. Luki',
+  'Bpk. Ridwan',
+  'Bpk. Fandi',
+  'Bpk. Taslim',
+  'Bpk. Rokim',
+  'Bpk. Ali Makabul',
+  'Bpk. Bagus',
+];
+
+const INITIAL_SEED_KK_LIST = SEED_KK_HEADS.map((head, idx) => ({
+  id: `seed-kk-${idx + 1}`,
+  head,
+  kkNumber: '',
+  block: 'RT 01 / RW 02',
+  members: 1,
+  memberNames: [],
+  phone: '',
+}));
+
+const INITIAL_SEED_JIMPITAN_RECORDS = INITIAL_SEED_KK_LIST.map((kk, idx) => ({
+  id: `seed-j-${idx + 1}`,
+  kkId: kk.id,
+  head: kk.head,
+  kkNumber: '',
+  block: kk.block,
+  phone: '',
+  checks: [false, false, false, false],
+}));
+
+const compressImageFile = (file, maxWidth = 900, quality = 0.72) =>
+  new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('File kosong'));
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
 const FEATURE_ICONS = {
   kk: Users,
   jimpitan: Wallet,
@@ -106,10 +210,10 @@ const INITIAL_STORES = []; // Kosong — diisi Admin sendiri
 
 const INITIAL_DATA = {
   kkTarget: 100,
-  kkList: [], // Kosong — diisi Admin sendiri
+  kkList: INITIAL_SEED_KK_LIST,
   jimpitanMonth: new Date().toISOString().slice(0, 7),
-  jimpitanNominal: 2000,
-  jimpitanRecords: [], // Mengikuti Data KK saat Admin menambahkan KK
+  jimpitanNominal: 5000,
+  jimpitanRecords: INITIAL_SEED_JIMPITAN_RECORDS,
   kasCorrection: 0,
   kasCorrectionNote: '',
   kasTransactions: [], // Kosong (Saldo Rp0) — diisi Admin sendiri
@@ -428,8 +532,8 @@ function SenggrengGoApp() {
       (sum, t) => sum + (t.type === 'in' ? Number(t.amount || 0) : -Number(t.amount || 0)),
       0
     );
-    return trxSum + Number(appData.kasCorrection || 0);
-  }, [appData.kasTransactions, appData.kasCorrection]);
+    return trxSum;
+  }, [appData.kasTransactions]);
 
   const jimpitanChecklistCount = useMemo(
     () => appData.jimpitanRecords.reduce((sum, r) => sum + (r.checks || []).filter(Boolean).length, 0),
@@ -1075,7 +1179,7 @@ function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 }
 
 function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
-  const nominal = Number(appData.jimpitanNominal || 2000);
+  const nominal = Number(appData.jimpitanNominal || 5000);
   const totalSaldo = appData.jimpitanRecords.reduce((s, r) => s + (r.checks || []).filter(Boolean).length, 0) * nominal;
 
   const toggleWeek = (recId, idx) => {
@@ -1127,11 +1231,39 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 }
 
 function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }) {
-  const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '' });
-  const [corr, setCorr] = useState(String(appData.kasCorrection || 0));
+  const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
+  const [editingId, setEditingId] = useState(null);
   const totalIn = appData.kasTransactions.filter((t) => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
   const totalOut = appData.kasTransactions.filter((t) => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
   const maxBar = Math.max(totalIn, totalOut, 1);
+
+  const resetKasForm = () => {
+    setEditingId(null);
+    setForm({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
+  };
+
+  const handleSaveKas = (e) => {
+    e.preventDefault();
+    if (!isAdmin) return;
+    const cleanAmount = Number(form.amount || 0);
+    if (editingId) {
+      updateAppData((p) => ({
+        ...p,
+        kasTransactions: p.kasTransactions.map((t) =>
+          t.id === editingId ? { ...t, title: form.title.trim(), type: form.type, amount: cleanAmount, date: form.date } : t
+        ),
+      }));
+      resetKasForm();
+      notify('Transaksi kas diperbarui');
+      return;
+    }
+    updateAppData((p) => ({
+      ...p,
+      kasTransactions: [{ id: Date.now(), ...form, title: form.title.trim(), amount: cleanAmount }, ...p.kasTransactions],
+    }));
+    resetKasForm();
+    notify('Transaksi kas ditambahkan');
+  };
 
   return (
     <ModuleShell title="Buku Kas RT" subtitle={`Saldo: ${idr(kasTotal)}`} onBack={onBack}>
@@ -1142,31 +1274,22 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
       </div>
 
       {isAdmin && (
-        <>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              updateAppData((p) => ({
-                ...p,
-                kasTransactions: [{ id: Date.now(), ...form, amount: Number(form.amount || 0), date: new Date().toISOString().slice(0, 10) }, ...p.kasTransactions],
-              }));
-              setForm({ title: '', type: 'in', category: 'Iuran', amount: '' });
-              notify('Transaksi kas ditambahkan');
-            }}
-            className="sg-pill rounded-2xl p-3 space-y-2"
-          >
-            <input required placeholder="Uraian transaksi" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
-            <div className="grid grid-cols-2 gap-2">
-              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none"><option value="in">Masuk</option><option value="out">Keluar</option></select>
-              <input type="number" required placeholder="Nominal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none" />
-            </div>
-            <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">Simpan Transaksi</button>
-          </form>
-          <div className="sg-pill rounded-2xl p-3 flex gap-2">
-            <input type="number" value={corr} onChange={(e) => setCorr(e.target.value)} className="sg-pill rounded-xl px-3 py-1.5 flex-1 min-w-0 outline-none" placeholder="Koreksi (+/-)" />
-            <button type="button" onClick={() => { updateAppData((p) => ({ ...p, kasCorrection: Number(corr || 0) })); notify('Koreksi saldo diterapkan'); }} className="sg-btn px-3.5 rounded-full text-[11px] font-bold text-[#639AB8]">Koreksi</button>
+        <form onSubmit={handleSaveKas} className="sg-pill rounded-2xl p-3 space-y-2">
+          <input required placeholder="Uraian transaksi" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+          <div className="grid grid-cols-3 gap-2">
+            <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sg-pill rounded-xl px-2 py-2 outline-none"><option value="in">Masuk</option><option value="out">Keluar</option></select>
+            <input type="number" required placeholder="Nominal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="sg-pill rounded-xl px-2 py-2 outline-none" />
+            <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="sg-pill rounded-xl px-2 py-2 outline-none" />
           </div>
-        </>
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">
+              {editingId ? 'Simpan Perubahan' : 'Simpan Transaksi'}
+            </button>
+            {editingId && (
+              <button type="button" onClick={resetKasForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>
+            )}
+          </div>
+        </form>
       )}
 
       {appData.kasTransactions.length === 0 ? (
@@ -1179,6 +1302,31 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
                 <tr key={trx.id} className="border-b border-[#E3EAE8]">
                   <td className="py-2 pr-2"><p className="font-bold">{trx.title}</p><p className="text-[9px] text-[#6B7678]">{trx.date}</p></td>
                   <td className={`py-2 text-right font-extrabold whitespace-nowrap ${trx.type === 'in' ? 'text-[#4E9690]' : 'text-[#C85C5C]'}`}>{trx.type === 'in' ? '+' : '-'}{idr(trx.amount)}</td>
+                  {isAdmin && (
+                    <td className="py-2 pl-2 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(trx.id);
+                          setForm({ title: trx.title || '', type: trx.type || 'in', category: trx.category || 'Iuran', amount: String(trx.amount || ''), date: trx.date || new Date().toISOString().slice(0, 10) });
+                        }}
+                        className="sg-btn px-2 py-1 rounded-lg text-[10px] font-bold text-[#639AB8] mr-1"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateAppData((p) => ({ ...p, kasTransactions: p.kasTransactions.filter((x) => x.id !== trx.id) }));
+                          if (editingId === trx.id) resetKasForm();
+                          notify('Transaksi dihapus');
+                        }}
+                        className="px-2 py-1 rounded-lg bg-[#FCE7E7] text-[#C85C5C] text-[10px] font-bold"
+                      >
+                        Hapus
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -1190,25 +1338,63 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
 }
 
 function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
-  const [form, setForm] = useState({ name: '', nik: '', type: 'Surat Pengantar KTP', purpose: '' });
+  const [form, setForm] = useState({
+    name: '',
+    nik: '',
+    ttl: '',
+    job: '',
+    religion: 'Islam',
+    maritalStatus: 'Menikah',
+    nationality: 'WNI',
+    address: 'Jl. Senggreng, RT 01 / RW 02, Desa Mijen, Kec. Kebonagung, Kab. Demak',
+    type: 'Surat Pengantar KTP',
+    purpose: '',
+  });
+  const [printSurat, setPrintSurat] = useState(null);
+
+  const triggerPrint = (suratItem) => {
+    setPrintSurat(suratItem);
+    setTimeout(() => window.print(), 120);
+  };
+
   return (
     <ModuleShell title="E-Surat" subtitle="Pengajuan, Persetujuan, Arsip & Cetak" onBack={onBack}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          updateAppData((p) => ({ ...p, suratList: [{ id: Date.now(), ...form, status: 'Tunggu', archiveNumber: '', date: new Date().toISOString().slice(0, 10) }, ...p.suratList] }));
-          setForm({ name: '', nik: '', type: 'Surat Pengantar KTP', purpose: '' });
+          const newSurat = { id: Date.now(), ...form, status: 'Tunggu', archiveNumber: '', date: new Date().toISOString().slice(0, 10) };
+          updateAppData((p) => ({ ...p, suratList: [newSurat, ...p.suratList] }));
+          setForm({ ...form, name: '', nik: '', ttl: '', job: '', purpose: '' });
           notify('Pengajuan E-Surat terkirim');
         }}
         className="sg-pill rounded-2xl p-3 space-y-2"
       >
         <input required placeholder="Nama Pemohon" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
-        <input required placeholder="NIK" value={form.nik} onChange={(e) => setForm({ ...form, nik: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input required placeholder="NIK" value={form.nik} onChange={(e) => setForm({ ...form, nik: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none" />
+          <input required placeholder="Tempat / Tanggal Lahir" value={form.ttl} onChange={(e) => setForm({ ...form, ttl: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input required placeholder="Pekerjaan" value={form.job} onChange={(e) => setForm({ ...form, job: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none" />
+          <select value={form.religion} onChange={(e) => setForm({ ...form, religion: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none">
+            <option>Islam</option><option>Kristen</option><option>Katolik</option><option>Hindu</option><option>Buddha</option><option>Konghucu</option>
+          </select>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <select value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
+            <option>Menikah</option><option>Lajang</option><option>Janda</option><option>Duda</option>
+          </select>
+          <select value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
+            <option>WNI</option><option>WNA</option>
+          </select>
+        </div>
+        <input required placeholder="Alamat" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
         <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none"><option>Surat Pengantar KTP</option><option>Surat Keterangan Domisili</option><option>Surat Pengantar SKCK</option></select>
-        <input required placeholder="Keperluan" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <input required placeholder="Maksud & Keperluan" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
         <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">Kirim Pengajuan</button>
       </form>
-      <div className="space-y-2">
+
+      <div className="space-y-2 no-print">
         {appData.suratList.map((s) => (
           <div key={s.id} className="sg-pill rounded-2xl p-3 text-xs space-y-1.5">
             <div className="flex justify-between gap-2"><b>{s.type}</b><span className="font-bold text-[#639AB8]">{s.status}</span></div>
@@ -1217,11 +1403,46 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
               {isAdmin && s.status !== 'Disetujui' && (
                 <button type="button" onClick={() => { const no = `RT01-RW02/${String(s.id).slice(-4)}`; updateAppData((p) => ({ ...p, suratList: p.suratList.map((x) => (x.id === s.id ? { ...x, status: 'Disetujui', archiveNumber: no } : x)) })); notify(`Disetujui & diarsipkan (${no})`); }} className="sg-card-sky text-white px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><Archive className="w-3 h-3" /> Setujui</button>
               )}
-              <button type="button" onClick={() => window.print()} className="sg-btn px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><Printer className="w-3 h-3" /> Cetak</button>
+              <button type="button" onClick={() => triggerPrint(s)} className="sg-btn px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><Printer className="w-3 h-3" /> Cetak</button>
             </div>
           </div>
         ))}
       </div>
+
+      {printSurat && (
+        <div className="hidden print:block bg-white text-black p-8 font-serif">
+          <div className="flex items-center gap-4 border-b-2 border-black pb-3 mb-4">
+            <img src={PEMDES_MIJEN_LOGO_URL} alt="Logo PEMDES MIJEN" className="w-16 h-16 object-contain" />
+            <div className="text-center flex-1">
+              <p className="text-xs font-bold uppercase tracking-wider">Pemerintah Desa Mijen • Kecamatan Kebonagung • Kabupaten Demak</p>
+              <h1 className="text-base font-bold uppercase">Pengurus RT 01 / RW 02 Desa Mijen</h1>
+              <p className="text-[11px]">Sekretariat: Jl. Senggreng, RT 01 / RW 02, Desa Mijen</p>
+            </div>
+          </div>
+          <h2 className="text-center text-sm font-bold underline uppercase">Surat Pengantar</h2>
+          <p className="text-center text-xs mb-4">Nomor: {printSurat.archiveNumber || '.... / RT.01 / RW.02 / ....'}</p>
+          <p className="text-xs mb-3">Yang bertanda tangan di bawah ini atas nama Ketua RT 01 / RW 02 Desa Mijen, menerangkan kepada:</p>
+          <table className="w-full text-xs mb-4">
+            <tbody>
+              <tr><td className="py-1 w-40">Nama</td><td>: {printSurat.name}</td></tr>
+              <tr><td className="py-1">NIK</td><td>: {printSurat.nik}</td></tr>
+              <tr><td className="py-1">Tempat / Tgl Lahir</td><td>: {printSurat.ttl || '-'}</td></tr>
+              <tr><td className="py-1">Pekerjaan</td><td>: {printSurat.job || '-'}</td></tr>
+              <tr><td className="py-1">Agama</td><td>: {printSurat.religion || 'Islam'}</td></tr>
+              <tr><td className="py-1">Status Pernikahan</td><td>: {printSurat.maritalStatus || 'Menikah'}</td></tr>
+              <tr><td className="py-1">Kewarganegaraan</td><td>: {printSurat.nationality || 'WNI'}</td></tr>
+              <tr><td className="py-1">Alamat</td><td>: {printSurat.address || '-'}</td></tr>
+              <tr><td className="py-1">Maksud & Keperluan</td><td>: {printSurat.purpose} ({printSurat.type})</td></tr>
+            </tbody>
+          </table>
+          <p className="text-xs mb-8">Demikian surat pengantar ini kami berikan guna proses tindak lanjut ke tingkat selanjutnya.</p>
+          <div className="grid grid-cols-2 gap-8 text-center text-xs">
+            <div><p>Pengurus RW 02</p><div className="h-20" /><p>(.................................)</p></div>
+            <div><p>Demak, {printSurat.date}</p><p>Ketua RT 01 / RW 02</p><div className="h-16" /><p>(.................................)</p></div>
+          </div>
+          <p className="text-[10px] italic mt-6">*Coret yang tidak perlu</p>
+        </div>
+      )}
     </ModuleShell>
   );
 }
@@ -1229,7 +1450,7 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
   const [activeStoreId, setActiveStoreId] = useState(stores[0]?.id || null);
   const [cart, setCart] = useState([]);
-  const [newStore, setNewStore] = useState({ name: '', wa: '' });
+  const [newStore, setNewStore] = useState({ name: '', wa: '', description: '' });
   const [newProduct, setNewProduct] = useState({ name: '', price: '', photo: '' });
   const [orderForm, setOrderForm] = useState({ customer: '', address: '', payment: 'Cash', delivery: 'Diantar' });
 
@@ -1237,15 +1458,16 @@ function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
   const cartTotal = cart.reduce((s, i) => s + Number(i.price || 0) * i.qty, 0);
 
   return (
-    <ModuleShell title={activeStore?.name || 'Mega Food'} subtitle="UMKM Warga RT 01 / RW 02" onBack={onBack}>
+    <ModuleShell title={activeStore?.name || 'Mega Food'} subtitle={activeStore?.description || 'UMKM Warga RT 01 / RW 02'} onBack={onBack}>
       {isAdmin && (
         <div className="sg-pill rounded-2xl p-3 space-y-2">
-          <form onSubmit={(e) => { e.preventDefault(); const st = { id: `st-${Date.now()}`, name: newStore.name.trim(), wa: newStore.wa.trim(), products: [] }; updateStores((p) => [...p, st]); setActiveStoreId(st.id); setNewStore({ name: '', wa: '' }); notify('Gerai UMKM ditambahkan'); }} className="space-y-1.5">
+          <form onSubmit={(e) => { e.preventDefault(); const st = { id: `st-${Date.now()}`, name: newStore.name.trim(), wa: newStore.wa.trim(), description: newStore.description.trim(), products: [] }; updateStores((p) => [...p, st]); setActiveStoreId(st.id); setNewStore({ name: '', wa: '', description: '' }); notify('Gerai UMKM ditambahkan'); }} className="space-y-1.5">
             <p className="text-[11px] font-extrabold">Admin: Tambah Gerai UMKM</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input required placeholder="Nama Gerai" value={newStore.name} onChange={(e) => setNewStore({ ...newStore, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
               <input required placeholder="No. WA Gerai" value={newStore.wa} onChange={(e) => setNewStore({ ...newStore, wa: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
             </div>
+            <input placeholder="Deskripsi (info jual apa saja)" value={newStore.description} onChange={(e) => setNewStore({ ...newStore, description: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
             <button type="submit" className="w-full sg-btn py-1.5 rounded-full text-[11px] font-bold text-[#639AB8]">+ Tambah Gerai</button>
           </form>
           {activeStore && (
@@ -1273,12 +1495,31 @@ function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
               </button>
             ))}
           </div>
+          {activeStore?.description && (
+            <p className="text-[11px] text-[#546062] bg-white/70 rounded-xl px-3 py-2">{activeStore.description}</p>
+          )}
           <div className="space-y-2">
             {(activeStore?.products || []).map((p) => (
               <div key={p.id} className="sg-pill rounded-2xl p-2.5 flex items-center gap-2.5">
                 {p.photo ? <img src={p.photo} alt={p.name} className="w-14 h-14 rounded-xl object-cover shrink-0" /> : <div className="w-14 h-14 rounded-xl bg-[#E5F0F6] shrink-0" />}
                 <div className="min-w-0 flex-1"><p className="text-xs font-extrabold truncate">{p.name}</p><p className="text-[11px] font-bold text-[#639AB8]">{idr(p.price)}</p></div>
-                <button type="button" onClick={() => { setCart((prev) => { const f = prev.find((i) => i.id === p.id); return f ? prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...prev, { ...p, qty: 1 }]; }); notify(`${p.name} masuk keranjang`); }} className="shrink-0 sg-card-peach px-3 py-1.5 rounded-full text-[10px] font-extrabold">+ Keranjang</button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onClick={() => { setCart((prev) => { const f = prev.find((i) => i.id === p.id); return f ? prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...prev, { ...p, qty: 1 }]; }); notify(`${p.name} masuk keranjang`); }} className="sg-card-peach px-3 py-1.5 rounded-full text-[10px] font-extrabold">+ Keranjang</button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateStores((prev) => prev.map((s) => (s.id === activeStore.id ? { ...s, products: s.products.filter((x) => x.id !== p.id) } : s)));
+                        setCart((prev) => prev.filter((item) => item.id !== p.id));
+                        notify('Produk dihapus');
+                      }}
+                      className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center"
+                      aria-label="Hapus produk"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -1301,6 +1542,13 @@ function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
 
 function RondaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ day: '', regu: '', membersText: '' });
+  const [editingId, setEditingId] = useState(null);
+
+  const resetRondaForm = () => {
+    setEditingId(null);
+    setForm({ day: '', regu: '', membersText: '' });
+  };
+
   return (
     <ModuleShell title="Jaga Warga" subtitle="Jadwal Ronda & Publikasi Beranda" onBack={onBack}>
       {isAdmin && (
@@ -1309,37 +1557,88 @@ function RondaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             <span>Terbitkan ke Beranda</span>
             <button type="button" onClick={() => { updateAppData((p) => ({ ...p, rondaPublished: !p.rondaPublished })); notify('Status terbit diperbarui'); }} className={`px-3 py-1 rounded-full ${appData.rondaPublished ? 'sg-card-sky text-white' : 'sg-btn'}`}>{appData.rondaPublished ? 'Terbit' : 'Draft'}</button>
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); const members = form.membersText.split(',').map((m) => m.trim()).filter(Boolean); updateAppData((p) => ({ ...p, rondaSchedule: [...p.rondaSchedule, { id: `r-${Date.now()}`, day: form.day, regu: form.regu, members }] })); setForm({ day: '', regu: '', membersText: '' }); notify('Jadwal ronda disimpan'); }} className="space-y-1.5">
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            const members = form.membersText.split(',').map((m) => m.trim()).filter(Boolean);
+            if (editingId) {
+              updateAppData((p) => ({ ...p, rondaSchedule: p.rondaSchedule.map((item) => (item.id === editingId ? { ...item, day: form.day.trim(), regu: form.regu.trim(), members } : item)) }));
+              resetRondaForm();
+              notify('Personil ronda diperbarui');
+              return;
+            }
+            updateAppData((p) => ({ ...p, rondaSchedule: [...p.rondaSchedule, { id: `r-${Date.now()}`, day: form.day.trim(), regu: form.regu.trim(), members }] }));
+            resetRondaForm();
+            notify('Jadwal ronda disimpan');
+          }} className="space-y-1.5">
             <div className="grid grid-cols-2 gap-2">
               <input required placeholder="Hari" value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
               <input required placeholder="Regu" value={form.regu} onChange={(e) => setForm({ ...form, regu: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
             </div>
             <input required placeholder="Nama warga (pisahkan koma)" value={form.membersText} onChange={(e) => setForm({ ...form, membersText: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
-            <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">+ Simpan Jadwal</button>
+            <div className="flex gap-2">
+              <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingId ? 'Simpan Rotasi' : '+ Simpan Jadwal'}</button>
+              {editingId && <button type="button" onClick={resetRondaForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>}
+            </div>
           </form>
         </div>
       )}
       {appData.rondaSchedule.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Jadwal ronda belum diisi.</p> : appData.rondaSchedule.map((r) => (
-        <div key={r.id} className="sg-pill rounded-2xl p-3 text-xs"><div className="flex justify-between font-extrabold"><span>{r.day}</span><span className="text-[#639AB8]">{r.regu}</span></div><p className="text-[11px] text-[#6B7678] mt-1">{r.members.join(' • ')}</p></div>
+        <div key={r.id} className="sg-pill rounded-2xl p-3 text-xs flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 font-extrabold"><span>{r.day}</span><span className="text-[#639AB8]">{r.regu}</span></div>
+            <p className="text-[11px] text-[#6B7678] mt-1">{r.members.join(' • ')}</p>
+          </div>
+          {isAdmin && (
+            <div className="flex gap-1 shrink-0">
+              <button type="button" onClick={() => { setEditingId(r.id); setForm({ day: r.day || '', regu: r.regu || '', membersText: (r.members || []).join(', ') }); }} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]" aria-label="Edit jadwal"><Edit3 className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => { updateAppData((p) => ({ ...p, rondaSchedule: p.rondaSchedule.filter((x) => x.id !== r.id) })); if (editingId === r.id) resetRondaForm(); notify('Jadwal dihapus'); }} className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center" aria-label="Hapus jadwal"><Trash2 className="w-3.5 h-3.5" /></button>
+            </div>
+          )}
+        </div>
       ))}
     </ModuleShell>
   );
 }
 
 function AduanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
-  const [form, setForm] = useState({ title: '', category: 'Lampu PJU' });
+  const [form, setForm] = useState({ title: '', category: 'Lampu PJU', photo: '' });
   const [replies, setReplies] = useState({});
+
+  const handleCapturePhoto = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 800, 0.7);
+      setForm((prev) => ({ ...prev, photo: compressed }));
+      notify('Foto kamera siap dilampirkan');
+    } catch {
+      notify('Gagal memproses foto kamera');
+    }
+  };
+
   return (
     <ModuleShell title="Aduan Warga" subtitle="Lampu PJU • Kebersihan • Keamanan" onBack={onBack}>
-      <form onSubmit={(e) => { e.preventDefault(); updateAppData((p) => ({ ...p, aduanList: [{ id: Date.now(), ...form, status: 'Aktif', reply: '' }, ...p.aduanList] })); setForm({ title: '', category: 'Lampu PJU' }); notify('Aduan terkirim'); }} className="sg-pill rounded-2xl p-3 space-y-2">
+      <form onSubmit={(e) => { e.preventDefault(); updateAppData((p) => ({ ...p, aduanList: [{ id: Date.now(), ...form, status: 'Aktif', reply: '' }, ...p.aduanList] })); setForm({ title: '', category: 'Lampu PJU', photo: '' }); notify('Aduan terkirim'); }} className="sg-pill rounded-2xl p-3 space-y-2">
         <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none"><option>Lampu PJU</option><option>Kebersihan</option><option>Keamanan Lingkungan</option></select>
         <input required placeholder="Detail aduan..." value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <label className="sg-btn rounded-xl px-3 py-2 w-full flex items-center justify-center gap-2 text-xs font-bold text-[#639AB8] cursor-pointer">
+          <Camera className="w-4 h-4" />
+          <span>{form.photo ? 'Ganti Foto Kamera' : 'Buka Kamera Realtime'}</span>
+          <input type="file" accept="image/*" capture="environment" onChange={handleCapturePhoto} className="hidden" />
+        </label>
+        {form.photo && (
+          <div className="relative rounded-xl overflow-hidden border border-white">
+            <img src={form.photo} alt="Pratinjau aduan" className="w-full h-36 object-cover" />
+            <button type="button" onClick={() => setForm((p) => ({ ...p, photo: '' }))} className="absolute top-2 right-2 bg-[#3D4648]/80 text-white px-2.5 py-1 rounded-full text-[10px] font-bold">Hapus Foto</button>
+          </div>
+        )}
         <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">Kirim Aduan</button>
       </form>
       {appData.aduanList.map((a) => (
         <div key={a.id} className="sg-pill rounded-2xl p-3 text-xs space-y-1.5">
           <div className="flex justify-between"><span className="font-bold text-[#639AB8]">{a.category}</span><span className="font-bold">{a.status}</span></div>
           <p className="font-extrabold">{a.title}</p>
+          {a.photo && <img src={a.photo} alt={a.title} className="w-full h-36 object-cover rounded-xl" />}
           {a.reply && <p className="bg-white/75 rounded-xl p-2 text-[11px]"><b>Admin:</b> {a.reply}</p>}
           {isAdmin && (
             <div className="flex gap-1.5">
@@ -1347,6 +1646,249 @@ function AduanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
               <button type="button" onClick={() => { updateAppData((p) => ({ ...p, aduanList: p.aduanList.map((x) => (x.id === a.id ? { ...x, reply: replies[a.id] || x.reply, status: 'Selesai' } : x)) })); notify('Tanggapan disimpan'); }} className="sg-card-sky text-white px-3 rounded-xl text-[10px] font-bold">Balas</button>
             </div>
           )}
+        </div>
+      ))}
+    </ModuleShell>
+  );
+}
+
+function AssetsModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [assetForm, setAssetForm] = useState({ name: '', qty: 1, condition: 'Baik' });
+  const [editingAssetId, setEditingAssetId] = useState(null);
+  const [loanForm, setLoanForm] = useState({ borrower: '', assetName: '', date: '' });
+
+  const resetAssetForm = () => {
+    setEditingAssetId(null);
+    setAssetForm({ name: '', qty: 1, condition: 'Baik' });
+  };
+
+  const getKetuaRtWa = () => {
+    const contact = appData.emergencyContacts?.find((c) => String(c.label || '').toLowerCase().includes('ketua rt'));
+    if (contact?.phone) return toWaPhone(contact.phone);
+    const pengurusRt = appData.pengurus?.find((p) => String(p.role || '').toLowerCase().includes('ketua rt'));
+    return pengurusRt?.phone ? toWaPhone(pengurusRt.phone) : '';
+  };
+
+  return (
+    <ModuleShell title="Aset RT" subtitle="Inventaris & Peminjaman" onBack={onBack}>
+      {isAdmin && (
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          const cleanQty = Math.max(1, Number(assetForm.qty || 1));
+          if (editingAssetId) {
+            if (assetForm.condition === 'Rusak') {
+              updateAppData((p) => ({ ...p, assets: p.assets.filter((x) => x.id !== editingAssetId) }));
+              resetAssetForm();
+              notify('Aset rusak dihapus dari data inventaris');
+              return;
+            }
+            updateAppData((p) => ({ ...p, assets: p.assets.map((x) => (x.id === editingAssetId ? { ...x, name: assetForm.name.trim(), qty: cleanQty, condition: assetForm.condition } : x)) }));
+            resetAssetForm();
+            notify('Data aset diperbarui');
+            return;
+          }
+          if (assetForm.condition === 'Rusak') {
+            return notify('Aset berstatus Rusak tidak disimpan ke inventaris aktif');
+          }
+          updateAppData((p) => ({ ...p, assets: [...p.assets, { id: Date.now(), name: assetForm.name.trim(), qty: cleanQty, condition: assetForm.condition }] }));
+          resetAssetForm();
+          notify('Aset ditambahkan');
+        }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <input required placeholder="Nama aset" value={assetForm.name} onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+          <div className="grid grid-cols-2 gap-2">
+            <input type="number" min={1} value={assetForm.qty} onChange={(e) => setAssetForm({ ...assetForm, qty: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <select value={assetForm.condition} onChange={(e) => setAssetForm({ ...assetForm, condition: e.target.value })} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none"><option>Baik</option><option>Rusak</option></select>
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingAssetId ? 'Simpan Aset' : '+ Simpan Aset'}</button>
+            {editingAssetId && <button type="button" onClick={resetAssetForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>}
+          </div>
+        </form>
+      )}
+      {appData.assets.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Daftar aset RT masih kosong. Silakan diisi oleh Admin.</p> : appData.assets.map((a) => (
+        <div key={a.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
+          <div><b>{a.name}</b><p className="text-[10px] text-[#6B7678]">Jumlah: {a.qty}</p></div>
+          <div className="flex items-center gap-1.5">
+            <span className="font-bold">{a.condition}</span>
+            {isAdmin && (
+              <button type="button" onClick={() => { setEditingAssetId(a.id); setAssetForm({ name: a.name || '', qty: a.qty || 1, condition: a.condition || 'Baik' }); }} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]" aria-label="Edit aset"><Edit3 className="w-3.5 h-3.5" /></button>
+            )}
+          </div>
+        </div>
+      ))}
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        const newLoan = { id: `ln-${Date.now()}`, ...loanForm, status: 'Tunggu' };
+        updateAppData((p) => ({ ...p, assetLoans: [newLoan, ...p.assetLoans] }));
+        const waPhone = getKetuaRtWa();
+        const msg = `Halo Ketua RT 01 / RW 02 Mijen,\nPengajuan pinjaman aset:\n- Peminjam: ${loanForm.borrower}\n- Aset: ${loanForm.assetName}\n- Tanggal: ${loanForm.date}`;
+        if (waPhone) {
+          window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        } else {
+          notify('Pinjaman tercatat; nomor WA Ketua RT belum diisi');
+        }
+        setLoanForm({ borrower: '', assetName: '', date: '' });
+      }} className="sg-pill rounded-2xl p-3 space-y-2">
+        <p className="text-[11px] font-extrabold">Form Pengajuan Pinjaman Aset</p>
+        <input required placeholder="Nama Peminjam" value={loanForm.borrower} onChange={(e) => setLoanForm({ ...loanForm, borrower: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+        <input required placeholder="Nama Aset yang dipinjam" value={loanForm.assetName} onChange={(e) => setLoanForm({ ...loanForm, assetName: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+        <input type="date" required value={loanForm.date} onChange={(e) => setLoanForm({ ...loanForm, date: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+        <button type="submit" className="w-full sg-btn py-2 rounded-full text-xs font-bold text-[#639AB8]">Ajukan Pinjaman ke WA Ketua RT</button>
+      </form>
+    </ModuleShell>
+  );
+}
+
+function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ title: '', date: new Date().toISOString().slice(0, 10), photos: [] });
+  const [slideIdx, setSlideIdx] = useState(0);
+
+  const handleUploadPhotos = async (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 4);
+    if (!files.length) return;
+    try {
+      const compressedList = await Promise.all(files.map((f) => compressImageFile(f, 900, 0.72)));
+      setForm((prev) => ({ ...prev, photos: compressedList }));
+      notify(`${compressedList.length} foto siap diunggah`);
+    } catch {
+      notify('Gagal memproses foto');
+    }
+  };
+
+  const slideItems = useMemo(() => {
+    const flat = [];
+    appData.gallery.forEach((g) => {
+      const list = Array.isArray(g.photos) && g.photos.length ? g.photos : g.photo ? [g.photo] : [];
+      list.slice(0, 4).forEach((src, i) => flat.push({ id: `${g.id}-${i}`, title: g.title, date: g.date, src }));
+    });
+    return flat.slice(0, 4);
+  }, [appData.gallery]);
+
+  return (
+    <ModuleShell title="Galeri Kegiatan" subtitle="Upload Langsung • Slide 4 Foto" onBack={onBack}>
+      {slideItems.length > 0 && (
+        <div className="sg-pill rounded-2xl overflow-hidden space-y-2 pb-2.5">
+          <div className="relative h-48 bg-black/5">
+            <img src={slideItems[slideIdx % slideItems.length].src} alt={slideItems[slideIdx % slideItems.length].title} className="w-full h-full object-cover" />
+            {slideItems.length > 1 && (
+              <>
+                <button type="button" onClick={() => setSlideIdx((i) => (i - 1 + slideItems.length) % slideItems.length)} className="absolute left-2 top-1/2 -translate-y-1/2 sg-btn px-2.5 py-1 rounded-full text-xs font-bold">‹</button>
+                <button type="button" onClick={() => setSlideIdx((i) => (i + 1) % slideItems.length)} className="absolute right-2 top-1/2 -translate-y-1/2 sg-btn px-2.5 py-1 rounded-full text-xs font-bold">›</button>
+              </>
+            )}
+          </div>
+          <div className="px-3 flex items-center justify-between text-xs">
+            <div className="min-w-0">
+              <p className="font-extrabold truncate">{slideItems[slideIdx % slideItems.length].title}</p>
+              <p className="text-[10px] text-[#6B7678]">{slideItems[slideIdx % slideItems.length].date}</p>
+            </div>
+            <div className="flex gap-1 shrink-0">
+              {slideItems.map((it, i) => (
+                <button key={it.id} type="button" onClick={() => setSlideIdx(i)} className={`w-2 h-2 rounded-full ${i === slideIdx % slideItems.length ? 'bg-[#639AB8]' : 'bg-[#CBD5D4]'}`} aria-label={`Slide ${i + 1}`} />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isAdmin && (
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          if (!form.photos.length) return notify('Pilih minimal 1 foto (maks. 4 foto)');
+          const photos = form.photos.slice(0, 4);
+          updateAppData((p) => ({ ...p, gallery: [{ id: Date.now(), title: form.title.trim(), date: form.date, photos, photo: photos[0] }, ...p.gallery] }));
+          setForm({ title: '', date: new Date().toISOString().slice(0, 10), photos: [] });
+          setSlideIdx(0);
+          notify('Kegiatan & foto berhasil diunggah');
+        }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <p className="text-[11px] font-extrabold flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5 text-[#639AB8]" /> Admin: Upload Foto (Maks. 4 Foto)</p>
+          <input required placeholder="Judul kegiatan" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none" />
+            <label className="sg-btn rounded-xl px-3 py-1.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#639AB8] cursor-pointer">
+              <Camera className="w-3.5 h-3.5" />
+              <span>{form.photos.length ? `${form.photos.length} Foto Dipilih` : 'Pilih Foto (1-4)'}</span>
+              <input type="file" accept="image/*" multiple onChange={handleUploadPhotos} className="hidden" />
+            </label>
+          </div>
+          {form.photos.length > 0 && (
+            <div className="grid grid-cols-4 gap-1.5">
+              {form.photos.map((src, i) => <img key={i} src={src} alt={`Preview ${i + 1}`} className="w-full h-14 object-cover rounded-lg" />)}
+            </div>
+          )}
+          <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">+ Unggah Kegiatan</button>
+        </form>
+      )}
+      {appData.gallery.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada foto kegiatan.</p> : (
+        <div className="grid grid-cols-2 gap-2.5">
+          {appData.gallery.map((g) => {
+            const firstPhoto = Array.isArray(g.photos) && g.photos.length ? g.photos[0] : g.photo;
+            return (
+              <div key={g.id} className="sg-pill rounded-2xl overflow-hidden">
+                {firstPhoto && <img src={firstPhoto} alt={g.title} className="w-full h-24 object-cover" />}
+                <div className="p-2 flex items-start justify-between gap-1">
+                  <div className="min-w-0"><p className="text-[11px] font-extrabold truncate">{g.title}</p><p className="text-[10px] text-[#6B7678]">{g.date}</p></div>
+                  {isAdmin && <button type="button" onClick={() => { updateAppData((p) => ({ ...p, gallery: p.gallery.filter((x) => x.id !== g.id) })); notify('Foto dihapus'); }} className="text-[#C85C5C] shrink-0" aria-label="Hapus galeri"><Trash2 className="w-3.5 h-3.5" /></button>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </ModuleShell>
+  );
+}
+
+function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ name: '', role: '', phone: '', photo: '' });
+  const [editingId, setEditingId] = useState(null);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ name: '', role: '', phone: '', photo: '' });
+  };
+
+  return (
+    <ModuleShell title="Struktur Pengurus" subtitle="RT 01 / RW 02 Desa Mijen" onBack={onBack}>
+      {isAdmin && (
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          if (editingId) {
+            updateAppData((p) => ({ ...p, pengurus: p.pengurus.map((item) => (item.id === editingId ? { ...item, ...form } : item)) }));
+            resetForm();
+            notify('Data pengurus diperbarui');
+            return;
+          }
+          updateAppData((p) => ({ ...p, pengurus: [...p.pengurus, { id: Date.now(), ...form }] }));
+          resetForm();
+          notify('Pengurus ditambahkan');
+        }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="Nama" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <input required placeholder="Jabatan" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="No. WA" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <input placeholder="URL Foto (opsional)" value={form.photo} onChange={(e) => setForm({ ...form, photo: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+          </div>
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingId ? 'Simpan Perubahan' : '+ Simpan Pengurus'}</button>
+            {editingId && <button type="button" onClick={resetForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>}
+          </div>
+        </form>
+      )}
+      {appData.pengurus.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data pengurus.</p> : appData.pengurus.map((p) => (
+        <div key={p.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
+          <div className="min-w-0"><p className="font-extrabold truncate">{p.name}</p><p className="text-[10px] text-[#639AB8] truncate">{p.role}</p></div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <a href={`https://wa.me/${toWaPhone(p.phone)}`} target="_blank" rel="noreferrer" className="sg-btn px-3 py-1.5 rounded-full font-bold text-[#4E9690] flex items-center gap-1"><Phone className="w-3 h-3" /> WA</a>
+            {isAdmin && (
+              <>
+                <button type="button" onClick={() => { setEditingId(p.id); setForm({ name: p.name || '', role: p.role || '', phone: p.phone || '', photo: p.photo || '' }); }} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]" aria-label="Edit pengurus"><Edit3 className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => { updateAppData((prev) => ({ ...prev, pengurus: prev.pengurus.filter((x) => x.id !== p.id) })); if (editingId === p.id) resetForm(); notify('Pengurus dihapus'); }} className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center" aria-label="Hapus pengurus"><Trash2 className="w-3.5 h-3.5" /></button>
+              </>
+            )}
+          </div>
         </div>
       ))}
     </ModuleShell>
