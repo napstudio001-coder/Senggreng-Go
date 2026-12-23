@@ -1691,12 +1691,10 @@ function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
     </ModuleShell>
   );
 }
-    notify(`Gerai "${storeName}" dihapus`);
-  };
 
   return (
     <ModuleShell title={activeStore?.name || 'Mega Food'} subtitle={activeStore?.description || 'UMKM Warga RT 01 / RW 02'} onBack={onBack}>
-// ... existing code ...
+
           {activeStore && (
             <form onSubmit={(e) => { e.preventDefault(); const prod = { id: `p-${Date.now()}`, name: newProduct.name.trim(), price: Number(newProduct.price || 0), photo: newProduct.photo }; updateStores((p) => p.map((s) => (s.id === activeStore.id ? { ...s, products: [...s.products, prod] } : s))); setNewProduct({ name: '', price: '', photo: '' }); setPhotoInputKey((k) => k + 1); notify('Produk ditambahkan'); }} className="space-y-1.5 pt-2 border-t border-[#DDE6E4]">
               <p className="text-[11px] font-extrabold">Tambah Menu di {activeStore.name}</p>
