@@ -1307,90 +1307,106 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   return (
     <ModuleShell
       title={tab === 'monthly' ? 'Jimpitan Bulanan' : `Jimpitan Tahun ${selectedYear}`}
-      subtitle={tab === 'monthly' ? `Saldo: ${idr(totalSaldo)} • ${appData.jimpitanMonth}` : `Total ${selectedYear}: ${idr(totalYearlySaldo)} • Target ${idr(48 * nominal)}/KK`}
+      subtitle={tab === 'monthly' ? `Saldo: ${idr(totalSaldo)} • ${currentMonth}` : `Total Masuk ${selectedYear}: ${idr(totalYearlySaldo)}`}
       onBack={onBack}
     >
-      <div className="grid grid-cols-2 gap-1.5 sg-pill rounded-2xl p-1">
-        <button type="button" onClick={() => setTab('monthly')} className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${tab === 'monthly' ? 'sg-card-sky text-white' : 'text-[#6B7678]'}`}>Bulanan</button>
-        <button type="button" onClick={() => setTab('yearly')} className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${tab === 'yearly' ? 'sg-card-sky text-white' : 'text-[#6B7678]'}`}>Rekap 1 Tahun</button>
+      <div className="grid grid-cols-2 gap-1.5 sg-pill p-1 rounded-2xl">
+        <button
+          type="button"
+          onClick={() => setTab('monthly')}
+          className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${tab === 'monthly' ? 'sg-card-sky text-white' : 'text-[#6B7678]'}`}
+        >
+          Bulanan
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('yearly')}
+          className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${tab === 'yearly' ? 'sg-card-sky text-white' : 'text-[#6B7678]'}`}
+        >
+          Rekap 1 Tahun
+        </button>
       </div>
 
-      <div className="flex items-center justify-between gap-2">
-        {tab === 'monthly' ? (
-          <input
-            type="month"
-            disabled={!isAdmin}
-            value={appData.jimpitanMonth}
-            onChange={(e) => {
-              const newMonth = e.target.value;
-              updateAppData((p) => ({
-                ...p,
-                jimpitanMonth: newMonth,
-                jimpitanRecords: p.jimpitanRecords.map((r) => ({
-                  ...r,
-                  checks: r.yearlyChecks?.[newMonth] || [false, false, false, false],
-                })),
-              }));
-            }}
-            className="sg-pill rounded-xl px-2.5 py-1.5 outline-none text-xs font-bold"
-          />
-        ) : (
-          <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className="sg-pill rounded-xl px-3 py-1.5 outline-none text-xs font-bold">
-            <option value="2026">2026 (Uji Coba)</option>
-            <option value="2027">2027 (Resmi)</option>
-            <option value="2028">2028</option>
-          </select>
-        )}
-        <button type="button" onClick={shareWA} className="sg-card-sky text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 shrink-0"><Share2 className="w-3.5 h-3.5" /> Share WA</button>
-      </div>
-
-      {appData.jimpitanRecords.length === 0 ? (
-        <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data warga. Tambah Data KK terlebih dahulu.</p>
-      ) : tab === 'monthly' ? (
-        appData.jimpitanRecords.map((rec) => (
-          <div key={rec.id} className="sg-pill rounded-2xl p-3 space-y-2">
-            <div className="flex justify-between text-xs font-extrabold"><span>{rec.head}</span><span className="text-[#4E9690]">{idr((rec.checks || []).filter(Boolean).length * nominal)}</span></div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {WEEKS_IN_MONTH.map((w, idx) => {
-                const checked = Boolean(rec.checks?.[idx]);
-                return (
-                  <button key={w} type="button" onClick={() => toggleWeek(rec.id, idx)} className={`py-1.5 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1 ${checked ? 'sg-card-sky text-white' : 'sg-btn'}`}>
-                    {checked && <Check className="w-3 h-3" />} {w}
-                  </button>
-                );
-              })}
-            </div>
+      {tab === 'monthly' ? (
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <input type="month" disabled={!isAdmin} value={currentMonth} onChange={(e) => updateAppData((p) => ({ ...p, jimpitanMonth: e.target.value }))} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none" />
+            <button type="button" onClick={shareWA} className="sg-card-sky text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 shrink-0"><Share2 className="w-3.5 h-3.5" /> Share WA</button>
           </div>
-        ))
+          {appData.jimpitanRecords.length === 0 ? (
+            <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data warga. Tambah Data KK terlebih dahulu.</p>
+          ) : (
+            appData.jimpitanRecords.map((rec) => (
+              <div key={rec.id} className="sg-pill rounded-2xl p-3 space-y-2">
+                <div className="flex justify-between text-xs font-extrabold"><span>{rec.head}</span><span className="text-[#4E9690]">{idr((rec.checks || []).filter(Boolean).length * nominal)}</span></div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {WEEKS_IN_MONTH.map((w, idx) => {
+                    const checked = Boolean(rec.checks?.[idx]);
+                    return (
+                      <button key={w} type="button" onClick={() => toggleWeek(rec.id, idx)} className={`py-1.5 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1 ${checked ? 'sg-card-sky text-white' : 'sg-btn'}`}>
+                        {checked && <Check className="w-3 h-3" />} {w}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          )}
+        </>
       ) : (
-        appData.jimpitanRecords.map((rec) => {
-          const st = getYearStats(rec, selectedYear);
-          const pct = Math.min(100, Math.round((st.paidWeeks / st.totalWeeks) * 100));
-          return (
-            <div key={rec.id} className="sg-pill rounded-2xl p-3 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-extrabold">{rec.head}</p>
-                  <p className="text-[10px] text-[#6B7678]">{rec.block} • {st.paidWeeks}/{st.totalWeeks} mgg ({idr(st.paidAmount)})</p>
+        <>
+          <div className="flex items-center justify-between gap-2">
+            <select
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+              className="sg-pill rounded-xl px-3 py-1.5 text-xs font-bold outline-none"
+            >
+              <option value="2026">2026 (Uji Coba)</option>
+              <option value="2027">2027</option>
+              <option value="2028">2028</option>
+            </select>
+            <button type="button" onClick={shareWA} className="sg-card-sky text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 shrink-0"><Share2 className="w-3.5 h-3.5" /> Share WA</button>
+          </div>
+          {appData.jimpitanRecords.length === 0 ? (
+            <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data warga. Tambah Data KK terlebih dahulu.</p>
+          ) : (
+            appData.jimpitanRecords.map((rec) => {
+              const st = getYearStats(rec, selectedYear);
+              const pct = Math.min(100, Math.round((st.paidWeeks / st.totalWeeks) * 100));
+              const isLunas = st.remainWeeks === 0;
+              return (
+                <div key={rec.id} className="sg-pill rounded-2xl p-3 space-y-2">
+                  <div className="flex justify-between items-start gap-2">
+                    <div>
+                      <p className="text-xs font-extrabold">{rec.head}</p>
+                      <p className="text-[10px] text-[#6B7678]">{rec.block}</p>
+                    </div>
+                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isLunas ? 'bg-[#E3F5EE] text-[#2F7A61]' : 'bg-[#FFF3E0] text-[#B26A00]'}`}>
+                      {isLunas ? 'Lunas 1 Thn' : `Kurang ${st.remainWeeks} mgg`}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[10px] font-bold text-[#6B7678]">
+                      <span>{st.paidWeeks}/{st.totalWeeks} mgg</span>
+                      <span className="text-[#4E9690]">{idr(st.paidAmount)} / {idr(st.targetAmount)}</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-black/5 overflow-hidden">
+                      <div className="h-full sg-card-sky rounded-full transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                  {isAdmin && (
+                    <div className="grid grid-cols-4 gap-1 pt-1">
+                      <button type="button" onClick={() => addRapelWeeks(rec.id, 1)} className="sg-btn py-1 rounded-lg text-[10px] font-bold">+1 Mgg</button>
+                      <button type="button" onClick={() => addRapelWeeks(rec.id, 4)} className="sg-btn py-1 rounded-lg text-[10px] font-bold">+1 Bln</button>
+                      <button type="button" onClick={() => payFullYear(rec.id)} className="sg-card-sky text-white py-1 rounded-lg text-[10px] font-bold">Lunas</button>
+                      <button type="button" onClick={() => resetYear(rec.id)} className="bg-[#FCE7E7] text-[#C85C5C] py-1 rounded-lg text-[10px] font-bold">Reset</button>
+                    </div>
+                  )}
                 </div>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${st.remainWeeks === 0 ? 'bg-[#E6F4F1] text-[#2F7D6D]' : 'bg-[#FFF3E0] text-[#B26A00]'}`}>
-                  {st.remainWeeks === 0 ? 'Lunas 1 Thn' : `Sisa ${idr(st.remainAmount)}`}
-                </span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-black/5 overflow-hidden">
-                <div className="h-full sg-card-sky transition-all" style={{ width: `${pct}%` }} />
-              </div>
-              {isAdmin && (
-                <div className="grid grid-cols-4 gap-1.5 pt-0.5">
-                  <button type="button" onClick={() => addRapelWeeks(rec.id, 1)} className="sg-btn py-1 rounded-xl text-[10px] font-extrabold">+1 Mgg</button>
-                  <button type="button" onClick={() => addRapelWeeks(rec.id, 4)} className="sg-btn py-1 rounded-xl text-[10px] font-extrabold">+1 Bln</button>
-                  <button type="button" onClick={() => payFullYear(rec.id)} className="sg-card-sky text-white py-1 rounded-xl text-[10px] font-extrabold">Lunasi</button>
-                  <button type="button" onClick={() => resetYear(rec.id)} className="py-1 rounded-xl text-[10px] font-extrabold text-[#C85C5C] bg-[#FCE7E7]">Reset</button>
-                </div>
-              )}
-            </div>
-          );
-        })
+              );
+            })
+          )}
+        </>
       )}
     </ModuleShell>
   );
