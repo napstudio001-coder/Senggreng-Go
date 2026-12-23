@@ -1354,7 +1354,9 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 
   const triggerPrint = (suratItem) => {
     setPrintSurat(suratItem);
-    setTimeout(() => window.print(), 120);
+    requestAnimationFrame(() => {
+      window.print();
+    });
   };
 
   return (
