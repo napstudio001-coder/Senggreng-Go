@@ -70,7 +70,7 @@ const ALLOWED_ADMIN_EMAILS = ['admin@senggreng.id'];
 const WEEKS_IN_MONTH = ['M1', 'M2', 'M3', 'M4'];
 
 const PEMDES_MIJEN_LOGO_URL =
-  'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/No_image_available.svg/240px-No_image_available.svg.png';
+  '/logo-pemdes.PNG';
 
 const SEED_KK_HEADS = [
   'Bpk. Anto',
