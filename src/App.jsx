@@ -1288,19 +1288,54 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 
   const totalYearlySaldo = appData.jimpitanRecords.reduce((s, r) => s + getYearStats(r, selectedYear).paidAmount, 0);
 
+  const formatMonthLabel = (ym) => {
+    if (!ym || !ym.includes('-')) return ym || '-';
+    const [year, month] = ym.split('-');
+    const monthNames = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    const idx = Number(month) - 1;
+    const label = monthNames[idx] || month;
+    return `${label} ${year}`;
+  };
+
   const shareWA = () => {
     if (tab === 'yearly') {
       const lines = appData.jimpitanRecords.map((r, i) => {
         const st = getYearStats(r, selectedYear);
         const status = st.remainWeeks === 0 ? '✅ LUNAS' : `Kurang ${st.remainWeeks} mgg (${idr(st.remainAmount)})`;
-        return `${i + 1}. *${r.head}* (${r.block}) — ${st.paidWeeks}/${st.totalWeeks} mgg (${idr(st.paidAmount)}) | ${status}`;
+        return `${i + 1}. *${r.head}* — ${st.paidWeeks}/${st.totalWeeks} mgg (${idr(st.paidAmount)}) | ${status}`;
       }).join('\n');
-      const text = `*REKAP JIMPITAN TAHUNAN ${selectedYear}*\n*RT 01 / RW 02 MIJEN*\n\n${lines || '-'}\n\n*Total Masuk ${selectedYear}: ${idr(totalYearlySaldo)}*`;
+      const text = [
+        'Assalamualaikum warga RT 01 RW 02 Desa Mijen.',
+        `Ijin melaporkan Rekap Jimpitan Tahun *${selectedYear}*.`,
+        '',
+        lines || '-',
+        '',
+        `*Total Masuk ${selectedYear}: ${idr(totalYearlySaldo)}*`,
+        '',
+        'Matur nuwun atas guyub rukun, keikhlasan, dan gotong royong panjenengan sedaya. Semoga menjadi keberkahan dan kemanfaatan bersama bagi lingkungan kita. Aamiin.',
+      ].join('\n');
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
       return;
     }
-    const lines = appData.jimpitanRecords.map((r, i) => `${i + 1}. *${r.head}* (${r.block}) ${WEEKS_IN_MONTH.map((w, idx) => (r.checks?.[idx] ? `✅${w}` : `⬜${w}`)).join(' ')} = ${idr((r.checks || []).filter(Boolean).length * nominal)}`).join('\n');
-    const text = `*REKAP JIMPITAN RT 01 / RW 02 MIJEN*\nPeriode: ${appData.jimpitanMonth}\n\n${lines || '-'}\n\n*Total: ${idr(totalSaldo)}*`;
+    const periodeLabel = formatMonthLabel(appData.jimpitanMonth);
+    const lines = appData.jimpitanRecords.map((r, i) => {
+      const checksText = WEEKS_IN_MONTH.map((w, idx) => (r.checks?.[idx] ? `✅${w}` : `⬜${w}`)).join(' ');
+      const amount = idr((r.checks || []).filter(Boolean).length * nominal);
+      return `${i + 1}. *${r.head}* (${amount})\n   ${checksText}`;
+    }).join('\n');
+    const text = [
+      'Assalamualaikum warga RT 01 RW 02 Desa Mijen.',
+      `Ijin melaporkan Rekap Jimpitan bulan *${periodeLabel}*.`,
+      '',
+      lines || '-',
+      '',
+      `*Total: ${idr(totalSaldo)}*`,
+      '',
+      'Matur nuwun atas partisipasi dan keikhlasan warga. Setetes jimpitan, sejuta keberkahan untuk guyub rukun RT 01 / RW 02 Desa Mijen.',
+    ].join('\n');
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -1408,6 +1443,95 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
           )}
         </>
       )}
+    </ModuleShell>
+  );
+}
+
+function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ name: '', role: '', phone: '', photo: '' });
+  const [editingId, setEditingId] = useState(null);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ name: '', role: '', phone: '', photo: '' });
+  };
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1500000) {
+      notify('Ukuran foto maksimal 1.5 MB agar aplikasi tetap ringan');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setForm((prev) => ({ ...prev, photo: reader.result }));
+      notify('Foto berhasil dimuat');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <ModuleShell title="Struktur Pengurus" subtitle="RT 01 / RW 02 Desa Mijen" onBack={onBack}>
+      {isAdmin && (
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          if (editingId) {
+            updateAppData((p) => ({ ...p, pengurus: p.pengurus.map((item) => (item.id === editingId ? { ...item, ...form } : item)) }));
+            resetForm();
+            notify('Data pengurus diperbarui');
+            return;
+          }
+          updateAppData((p) => ({ ...p, pengurus: [...p.pengurus, { id: Date.now(), ...form }] }));
+          resetForm();
+          notify('Pengurus ditambahkan');
+        }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="Nama" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <input required placeholder="Jabatan" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+          </div>
+          <div className="grid grid-cols-2 gap-2 items-center">
+            <input required placeholder="No. WA" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <label className="sg-btn rounded-xl px-3 py-1.5 text-center text-[11px] font-bold text-[#4E9690] cursor-pointer truncate">
+              {form.photo ? 'Ganti Foto' : 'Upload Foto'}
+              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+            </label>
+          </div>
+          {form.photo && (
+            <div className="flex items-center gap-2 pt-1">
+              <img src={form.photo} alt="Preview" className="w-10 h-10 rounded-full object-cover border border-black/10" />
+              <button type="button" onClick={() => setForm((prev) => ({ ...prev, photo: '' }))} className="text-[10px] font-bold text-[#C85C5C]">Hapus foto</button>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingId ? 'Simpan Perubahan' : '+ Simpan Pengurus'}</button>
+            {editingId && <button type="button" onClick={resetForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>}
+          </div>
+        </form>
+      )}
+      {appData.pengurus.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data pengurus.</p> : appData.pengurus.map((p) => (
+        <div key={p.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {p.photo ? (
+              <img src={p.photo} alt={p.name} className="w-10 h-10 rounded-full object-cover shrink-0 border border-black/5" />
+            ) : (
+              <div className="w-10 h-10 rounded-full sg-card-sky text-white font-extrabold flex items-center justify-center shrink-0 text-sm">
+                {(p.name || '?').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0"><p className="font-extrabold truncate">{p.name}</p><p className="text-[10px] text-[#639AB8] truncate">{p.role}</p></div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <a href={`https://wa.me/${toWaPhone(p.phone)}`} target="_blank" rel="noreferrer" className="sg-btn px-3 py-1.5 rounded-full font-bold text-[#4E9690] flex items-center gap-1"><Phone className="w-3 h-3" /> WA</a>
+            {isAdmin && (
+              <>
+                <button type="button" onClick={() => { setEditingId(p.id); setForm({ name: p.name || '', role: p.role || '', phone: p.phone || '', photo: p.photo || '' }); }} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]" aria-label="Edit pengurus"><Edit3 className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => { updateAppData((prev) => ({ ...prev, pengurus: prev.pengurus.filter((x) => x.id !== p.id) })); if (editingId === p.id) resetForm(); notify('Pengurus dihapus'); }} className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center" aria-label="Hapus pengurus"><Trash2 className="w-3.5 h-3.5" /></button>
+              </>
+            )}
+          </div>
+        </div>
+      ))}
     </ModuleShell>
   );
 }
