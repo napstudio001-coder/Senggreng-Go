@@ -1496,7 +1496,7 @@ if (activeStoreId === storeId) {
 setActiveStoreId(remaining[0]?.id || null);
 setCart([]);
 }
-notify(⁠Gerai "${storeName}" dihapus⁠);
+    notify(`Gerai "${storeName}" dihapus`);
 };
 return (
 <ModuleShell title={activeStore?.name || 'Mega Food'} subtitle={activeStore?.description || 'UMKM Warga RT 01 / RW 02'} onBack={onBack}>
