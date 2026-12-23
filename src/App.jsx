@@ -1680,7 +1680,7 @@ className="sg-pill rounded-2xl p-3 space-y-2"
 </ModuleShell>
 );
 }
-function JagaWargaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+function RondaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ day: '', regu: '', membersText: '' });
   const [editingId, setEditingId] = useState(null);
 
