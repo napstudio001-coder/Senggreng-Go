@@ -1369,7 +1369,7 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
           setForm({ ...form, name: '', nik: '', ttl: '', job: '', purpose: '' });
           notify('Pengajuan E-Surat terkirim');
         }}
-        className="sg-pill rounded-2xl p-3 space-y-2"
+        className="no-print print:hidden sg-pill rounded-2xl p-3 space-y-2"
       >
         <input required placeholder="Nama Pemohon" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
