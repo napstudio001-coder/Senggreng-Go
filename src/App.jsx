@@ -1642,9 +1642,9 @@ aria-label="Hapus produk"
 onSubmit={(e) => {
 e.preventDefault();
 if (!cart.length) return notify('Pilih minimal 1 produk');
-const items = cart.map((i, idx) => ⁠${idx + 1}. ${i.name} (${i.qty}x) = ${idr(i.price * i.qty)}⁠).join('\n');
-const msg = ⁠Halo *${activeStore.name}*,\nSaya mau pesan:\n\n${items}\n\n*Total: ${idr(cartTotal)}*\nNama: ${orderForm.customer}\nAlamat: ${orderForm.address}\nPembayaran: ${orderForm.payment}\nPengambilan: ${orderForm.delivery}⁠;
-window.open(⁠https://wa.me/${toWaPhone(activeStore.wa)}?text=${encodeURIComponent(msg)}⁠, '_blank');
+const items = cart.map((i, idx) => (idx + 1) + '. ' + i.name + ' (' + i.qty + 'x) = ' + idr(i.price * i.qty)).join('\n');
+const msg = 'Halo ' + activeStore.name + ',\nSaya mau pesan:\n' + items + '\nTotal: ' + idr(cartTotal) + '\nNama: ' + orderForm.customer + '\nAlamat: ' + orderForm.address + '\nPembayaran: ' + orderForm.payment + '\nPengambilan: ' + orderForm.delivery);
+window.open('https://wa.me/' + toWaPhone(activeStore.wa) + '?text=' + encodeURIComponent(msg), '_blank');
 }}
 className="sg-pill rounded-2xl p-3 space-y-2"
 >
