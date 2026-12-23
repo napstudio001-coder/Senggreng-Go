@@ -1680,7 +1680,7 @@ className="sg-pill rounded-2xl p-3 space-y-2"
 </ModuleShell>
 );
 }
-// ... existing code ...function RondaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+function JagaWargaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ day: '', regu: '', membersText: '' });
   const [editingId, setEditingId] = useState(null);
 
@@ -1738,7 +1738,7 @@ className="sg-pill rounded-2xl p-3 space-y-2"
       ))}
     </ModuleShell>
   );
-
+}
 function AduanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ title: '', category: 'Lampu PJU', photo: '' });
   const [replies, setReplies] = useState({});
