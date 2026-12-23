@@ -772,60 +772,232 @@ function ModuleShell({ title, subtitle, onBack, children }) {
 
 function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [query, setQuery] = useState('');
-  const [form, setForm] = useState({ head: '', block: '', members: 3, phone: '' });
+  const [form, setForm] = useState({
+    head: '',
+    kkNumber: '',
+    block: '',
+    members: 3,
+    memberNamesText: '',
+    phone: '',
+  });
   const [editingId, setEditingId] = useState(null);
+
   const filtered = appData.kkList.filter(
-    (k) => k.head.toLowerCase().includes(query.toLowerCase()) || k.block.toLowerCase().includes(query.toLowerCase())
+    (k) =>
+      String(k.head || '').toLowerCase().includes(query.toLowerCase()) ||
+      String(k.block || '').toLowerCase().includes(query.toLowerCase()) ||
+      String(k.kkNumber || '').toLowerCase().includes(query.toLowerCase())
   );
   const totalJiwa = appData.kkList.reduce((s, k) => s + Number(k.members || 0), 0);
+
+  const parseMemberNames = (raw) =>
+    String(raw || '')
+      .split(',')
+      .map((name) => name.trim())
+      .filter(Boolean);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({
+      head: '',
+      kkNumber: '',
+      block: '',
+      members: 3,
+      memberNamesText: '',
+      phone: '',
+    });
+  };
 
   const handleSave = (e) => {
     e.preventDefault();
     if (!isAdmin) return;
+    const cleanHead = form.head.trim();
+    const cleanKkNumber = form.kkNumber.trim();
+    const cleanBlock = form.block.trim() || 'RT 01 / RW 02';
+    const memberNames = parseMemberNames(form.memberNamesText);
+    const cleanMembers = Math.max(1, Number(form.members || memberNames.length || 1));
+    const cleanPhone = form.phone.trim();
+
+    if (!cleanHead) return notify('Nama Kepala Keluarga wajib diisi');
+    if (!cleanKkNumber) return notify('No. KK wajib diisi');
+
     if (editingId) {
       updateAppData((prev) => ({
         ...prev,
         kkList: prev.kkList.map((k) =>
-          k.id === editingId ? { ...k, ...form, members: Math.max(1, Number(form.members || 1)) } : k
+          k.id === editingId
+            ? {
+                ...k,
+                head: cleanHead,
+                kkNumber: cleanKkNumber,
+                block: cleanBlock,
+                members: cleanMembers,
+                memberNames,
+                phone: cleanPhone,
+              }
+            : k
+        ),
+        jimpitanRecords: prev.jimpitanRecords.map((r) =>
+          r.kkId === editingId || r.id === `j-${editingId}`
+            ? {
+                ...r,
+                head: cleanHead,
+                kkNumber: cleanKkNumber,
+                block: cleanBlock,
+                phone: cleanPhone,
+              }
+            : r
         ),
       }));
-      setEditingId(null);
-      notify('Data KK diperbarui');
+      resetForm();
+      notify('Data KK & sinkronisasi jimpitan diperbarui');
     } else {
-      const newKk = { id: `kk-${Date.now()}`, head: form.head.trim(), block: form.block.trim(), members: Math.max(1, Number(form.members || 1)), phone: form.phone.trim() };
+      const kkId = `kk-${Date.now()}`;
+      const newKk = {
+        id: kkId,
+        head: cleanHead,
+        kkNumber: cleanKkNumber,
+        block: cleanBlock,
+        members: cleanMembers,
+        memberNames,
+        phone: cleanPhone,
+      };
       updateAppData((prev) => ({
         ...prev,
         kkList: [...prev.kkList, newKk],
-        jimpitanRecords: [...prev.jimpitanRecords, { id: `j-${Date.now()}`, head: newKk.head, block: newKk.block, checks: [false, false, false, false] }],
+        jimpitanRecords: [
+          ...prev.jimpitanRecords,
+          {
+            id: `j-${Date.now()}`,
+            kkId,
+            head: newKk.head,
+            kkNumber: newKk.kkNumber,
+            block: newKk.block,
+            phone: newKk.phone,
+            checks: [false, false, false, false],
+          },
+        ],
       }));
-      notify('KK baru ditambahkan');
+      resetForm();
+      notify('KK baru ditambahkan & tersinkron ke Jimpitan');
     }
-    setForm({ head: '', block: '', members: 3, phone: '' });
+  };
+
+  const handleDelete = (kk) => {
+    if (!isAdmin) return;
+    updateAppData((prev) => ({
+      ...prev,
+      kkList: prev.kkList.filter((x) => x.id !== kk.id),
+      jimpitanRecords: prev.jimpitanRecords.filter(
+        (r) =>
+          r.kkId !== kk.id &&
+          r.id !== `j-${kk.id}` &&
+          !(r.head === kk.head && r.block === kk.block)
+      ),
+    }));
+    if (editingId === kk.id) resetForm();
+    notify('Data KK dihapus');
   };
 
   return (
     <ModuleShell title="Data KK" subtitle={`${appData.kkList.length}/${appData.kkTarget} KK • ${totalJiwa} Jiwa`} onBack={onBack}>
       <div className="relative">
         <Search className="w-3.5 h-3.5 text-[#6B7678] absolute left-3.5 top-3" />
-        <input placeholder="Cari kepala keluarga / blok..." value={query} onChange={(e) => setQuery(e.target.value)} className="sg-pill rounded-2xl pl-9 pr-3 py-2 w-full outline-none" />
+        <input
+          placeholder="Cari nama, no. KK, atau blok..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="sg-pill rounded-2xl pl-9 pr-3 py-2 w-full outline-none"
+        />
       </div>
+
       {isAdmin && (
         <form onSubmit={handleSave} className="sg-pill rounded-2xl p-3 space-y-2">
           <div className="flex items-center justify-between text-[11px] font-bold">
             <span>Target KK: {appData.kkTarget}</span>
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkTarget: Math.max(1, p.kkTarget - 5) }))} className="sg-btn px-2 py-0.5 rounded-full">-5</button>
-              <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkTarget: p.kkTarget + 5 }))} className="sg-btn px-2 py-0.5 rounded-full">+5</button>
+              <button
+                type="button"
+                onClick={() => updateAppData((p) => ({ ...p, kkTarget: Math.max(1, p.kkTarget - 5) }))}
+                className="sg-btn px-2 py-0.5 rounded-full"
+              >
+                -5
+              </button>
+              <button
+                type="button"
+                onClick={() => updateAppData((p) => ({ ...p, kkTarget: p.kkTarget + 5 }))}
+                className="sg-btn px-2 py-0.5 rounded-full"
+              >
+                +5
+              </button>
             </div>
           </div>
-          <input required placeholder="Nama Kepala Keluarga" value={form.head} onChange={(e) => setForm({ ...form, head: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+
+          <input
+            required
+            placeholder="Nama Kepala Keluarga"
+            value={form.head}
+            onChange={(e) => setForm({ ...form, head: e.target.value })}
+            className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+          />
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input required placeholder="Blok / No. Rumah" value={form.block} onChange={(e) => setForm({ ...form, block: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
-            <input type="number" min={1} required value={form.members} onChange={(e) => setForm({ ...form, members: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+            <input
+              required
+              inputMode="numeric"
+              placeholder="No. KK (16 digit)"
+              value={form.kkNumber}
+              onChange={(e) => setForm({ ...form, kkNumber: e.target.value })}
+              className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+            />
+            <input
+              placeholder="Blok / No. Rumah (opsional)"
+              value={form.block}
+              onChange={(e) => setForm({ ...form, block: e.target.value })}
+              className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+            />
           </div>
-          <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingId ? 'Simpan Perubahan KK' : '+ Tambah KK'}</button>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input
+              inputMode="tel"
+              placeholder="No. WA (sinkron Jimpitan)"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+            />
+            <input
+              type="number"
+              min={1}
+              required
+              placeholder="Jumlah Anggota KK"
+              value={form.members}
+              onChange={(e) => setForm({ ...form, members: e.target.value })}
+              className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+            />
+          </div>
+
+          <textarea
+            rows={2}
+            placeholder="Daftar Anggota KK (pisahkan koma, opsional)"
+            value={form.memberNamesText}
+            onChange={(e) => setForm({ ...form, memberNamesText: e.target.value })}
+            className="sg-pill rounded-xl px-3 py-2 w-full outline-none resize-none"
+          />
+
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">
+              {editingId ? 'Simpan Perubahan KK' : '+ Tambah KK'}
+            </button>
+            {editingId && (
+              <button type="button" onClick={resetForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold text-[#6B7678]">
+                Batal
+              </button>
+            )}
+          </div>
         </form>
       )}
+
       {filtered.length === 0 ? (
         <p className="text-xs text-center text-[#6B7678] py-4">Data KK masih kosong. Silakan diisi oleh Admin.</p>
       ) : (
@@ -834,14 +1006,64 @@ function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             <div key={kk.id} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-extrabold truncate">{kk.head}</p>
-                <p className="text-[10px] text-[#6B7678] truncate">{kk.block} • {kk.members} Jiwa</p>
+                <p className="text-[10px] text-[#6B7678] truncate">
+                  No. KK: {kk.kkNumber || '-'} • {kk.block || 'RT 01/RW 02'} • {kk.members} Jiwa
+                </p>
+                {kk.phone && <p className="text-[10px] text-[#4E9690] font-semibold truncate">WA Jimpitan: {kk.phone}</p>}
+                {Array.isArray(kk.memberNames) && kk.memberNames.length > 0 && (
+                  <p className="text-[10px] text-[#6B7678] truncate">Anggota: {kk.memberNames.join(', ')}</p>
+                )}
               </div>
               {isAdmin && (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkList: p.kkList.map((x) => (x.id === kk.id ? { ...x, members: Math.max(1, x.members - 1) } : x)) }))} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center"><Minus className="w-3 h-3" /></button>
-                  <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkList: p.kkList.map((x) => (x.id === kk.id ? { ...x, members: x.members + 1 } : x)) }))} className="sg-card-sky text-white w-7 h-7 rounded-full flex items-center justify-center"><Plus className="w-3 h-3" /></button>
-                  <button type="button" onClick={() => { setEditingId(kk.id); setForm(kk); }} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]"><Edit3 className="w-3 h-3" /></button>
-                  <button type="button" onClick={() => updateAppData((p) => ({ ...p, kkList: p.kkList.filter((x) => x.id !== kk.id) }))} className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center"><Trash2 className="w-3 h-3" /></button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateAppData((p) => ({
+                        ...p,
+                        kkList: p.kkList.map((x) => (x.id === kk.id ? { ...x, members: Math.max(1, x.members - 1) } : x)),
+                      }))
+                    }
+                    className="sg-btn w-7 h-7 rounded-full flex items-center justify-center"
+                  >
+                    <Minus className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateAppData((p) => ({
+                        ...p,
+                        kkList: p.kkList.map((x) => (x.id === kk.id ? { ...x, members: x.members + 1 } : x)),
+                      }))
+                    }
+                    className="sg-card-sky text-white w-7 h-7 rounded-full flex items-center justify-center"
+                  >
+                    <Plus className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingId(kk.id);
+                      setForm({
+                        head: kk.head || '',
+                        kkNumber: kk.kkNumber || '',
+                        block: kk.block || '',
+                        members: kk.members || 1,
+                        memberNamesText: Array.isArray(kk.memberNames) ? kk.memberNames.join(', ') : '',
+                        phone: kk.phone || '',
+                      });
+                    }}
+                    className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]"
+                  >
+                    <Edit3 className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(kk)}
+                    className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
                 </div>
               )}
             </div>
