@@ -1449,335 +1449,236 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   );
 }
 
-// ... existing code ...
 function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
-  const [activeStoreId, setActiveStoreId] = useState(stores[0]?.id || null);
-  const [cart, setCart] = useState([]);
-  const [newStore, setNewStore] = useState({ name: '', wa: '', description: '' });
-  const [newProduct, setNewProduct] = useState({ name: '', price: '', photo: '' });
-  const [photoInputKey, setPhotoInputKey] = useState(0);
-  const [orderForm, setOrderForm] = useState({ customer: '', address: '', payment: 'Cash', delivery: 'Diantar' });
-
-  const activeStore = stores.find((s) => s.id === activeStoreId) || stores[0];
-  const cartTotal = cart.reduce((s, i) => s + Number(i.price || 0) * i.qty, 0);
-
-  // Kompres gambar sisi klien agar aman untuk dokumen Firestore
-  const handlePhotoFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      notify('Pilih file gambar (JPG/PNG/WEBP)');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const maxSide = 640;
-          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(img.width * scale));
-          canvas.height = Math.max(1, Math.round(img.height * scale));
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return;
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const compressed = canvas.toDataURL('image/jpeg', 0.72);
-          setNewProduct((prev) => ({ ...prev, photo: compressed }));
-        } catch {
-          notify('Gagal memproses foto produk');
-        }
-      };
-      img.src = String(reader.result || '');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Hapus gerai beserta pembersihan activeStoreId & keranjang
-  const handleDeleteStore = (storeId, storeName) => {
-    if (!isAdmin) return;
-    const remaining = stores.filter((s) => s.id !== storeId);
-    updateStores(remaining);
-    if (activeStoreId === storeId) {
-      setActiveStoreId(remaining[0]?.id || null);
-      setCart([]);
-    }
-    notify(`Gerai "${storeName}" dihapus`);
-  };
-
-  return (
-    <ModuleShell title={activeStore?.name || 'Mega Food'} subtitle={activeStore?.description || 'UMKM Warga RT 01 / RW 02'} onBack={onBack}>
-      {isAdmin && (
-        <div className="sg-pill rounded-2xl p-3 space-y-2">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const st = {
-                id: `st-${Date.now()}`,
-                name: newStore.name.trim(),
-                wa: newStore.wa.trim(),
-                description: newStore.description.trim(),
-                products: [],
-              };
-              updateStores((p) => [...p, st]);
-              setActiveStoreId(st.id);
-              setNewStore({ name: '', wa: '', description: '' });
-              notify('Gerai UMKM ditambahkan');
-            }}
-            className="space-y-1.5"
-          >
-            <p className="text-[11px] font-extrabold">Admin: Tambah Gerai UMKM</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input required placeholder="Nama Gerai" value={newStore.name} onChange={(e) => setNewStore({ ...newStore, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-              <input required placeholder="No. WA Gerai" value={newStore.wa} onChange={(e) => setNewStore({ ...newStore, wa: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-            </div>
-            <input placeholder="Deskripsi (info jual apa saja)" value={newStore.description} onChange={(e) => setNewStore({ ...newStore, description: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
-            <button type="submit" className="w-full sg-btn py-1.5 rounded-full text-[11px] font-bold text-[#639AB8]">+ Tambah Gerai</button>
-          </form>
-
-          {activeStore && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const prod = {
-                  id: `p-${Date.now()}`,
-                  name: newProduct.name.trim(),
-                  price: Number(newProduct.price || 0),
-                  photo: newProduct.photo,
-                };
-                updateStores((p) => p.map((s) => (s.id === activeStore.id ? { ...s, products: [...s.products, prod] } : s)));
-                setNewProduct({ name: '', price: '', photo: '' });
-                setPhotoInputKey((k) => k + 1);
-                notify('Produk ditambahkan');
-              }}
-              className="space-y-1.5 pt-2 border-t border-[#DDE6E4]"
-            >
-              <p className="text-[11px] font-extrabold">Tambah Menu di {activeStore.name}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input required placeholder="Nama Produk" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-                <input type="number" required placeholder="Harga" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-              </div>
-              <div className="sg-pill rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
-                <input key={photoInputKey} type="file" accept="image/*" onChange={handlePhotoFileChange} className="text-[11px] w-full outline-none" />
-                {newProduct.photo && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewProduct((prev) => ({ ...prev, photo: '' }));
-                      setPhotoInputKey((k) => k + 1);
-                    }}
-                    className="text-[10px] font-bold text-[#C85C5C] shrink-0"
-                  >
-                    Hapus
-                  </button>
-                )}
-              </div>
-              {newProduct.photo && (
-                <img src={newProduct.photo} alt="Preview menu" className="w-16 h-16 rounded-xl object-cover border border-[#DDE6E4]" />
-              )}
-              <button type="submit" className="w-full sg-card-sky text-white py-1.5 rounded-full text-[11px] font-bold">+ Tambah Produk</button>
-            </form>
-          )}
-        </div>
-      )}
-
-      {stores.length === 0 ? (
-        <p className="text-xs text-center text-[#6B7678] py-4">Daftar gerai & menu masih kosong. Silakan diisi oleh Admin.</p>
-      ) : (
-        <>
-          <div className="flex gap-2 scroll-x-smooth pb-1">
-            {stores.map((st) => (
-              <div key={st.id} className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1.5 ${st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn'}`}>
-                <button type="button" onClick={() => { setActiveStoreId(st.id); setCart([]); }} className="flex items-center gap-1">
-                  <Store className="w-3 h-3" /> {st.name}
-                </button>
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteStore(st.id, st.name)}
-                    aria-label={`Hapus gerai ${st.name}`}
-                    className={`rounded-full p-0.5 ${st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'text-[#C85C5C] hover:bg-[#FCE7E7]'}`}
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {activeStore?.description && (
-            <p className="text-[11px] text-[#546062] bg-white/70 rounded-xl px-3 py-2">{activeStore.description}</p>
-          )}
-
-          <div className="space-y-2">
-            {(activeStore?.products || []).map((p) => (
-              <div key={p.id} className="sg-pill rounded-2xl p-2.5 flex items-center gap-2.5">
-                {p.photo ? <img src={p.photo} alt={p.name} className="w-14 h-14 rounded-xl object-cover shrink-0" /> : <div className="w-14 h-14 rounded-xl bg-[#E5F0F6] shrink-0" />}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-extrabold truncate">{p.name}</p>
-                  <p className="text-[11px] font-bold text-[#639AB8]">{idr(p.price)}</p>
-                </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCart((prev) => {
-                        const f = prev.find((i) => i.id === p.id);
-                        return f ? prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...prev, { ...p, qty: 1 }];
-                      });
-                      notify(`${p.name} masuk keranjang`);
-                    }}
-                    className="sg-card-peach px-3 py-1.5 rounded-full text-[10px] font-extrabold"
-                  >
-                    + Keranjang
-                  </button>
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        updateStores((prev) => prev.map((s) => (s.id === activeStore.id ? { ...s, products: s.products.filter((x) => x.id !== p.id) } : s)));
-                        setCart((prev) => prev.filter((item) => item.id !== p.id));
-                        notify('Produk dihapus');
-                      }}
-                      className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center"
-                      aria-label="Hapus produk"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!cart.length) return notify('Pilih minimal 1 produk');
-              const items = cart.map((i, idx) => `${idx + 1}. ${i.name} (${i.qty}x) = ${idr(i.price * i.qty)}`).join('\n');
-              const msg = `Halo *${activeStore.name}*,\nSaya mau pesan:\n\n${items}\n\n*Total: ${idr(cartTotal)}*\nNama: ${orderForm.customer}\nAlamat: ${orderForm.address}\nPembayaran: ${orderForm.payment}\nPengambilan: ${orderForm.delivery}`;
-              window.open(`https://wa.me/${toWaPhone(activeStore.wa)}?text=${encodeURIComponent(msg)}`, '_blank');
-            }}
-            className="sg-pill rounded-2xl p-3 space-y-2"
-          >
-            <div className="flex justify-between text-xs font-extrabold">
-              <span>Keranjang ({cart.reduce((s, i) => s + i.qty, 0)})</span>
-              <button type="button" onClick={() => setCart([])} className="text-[#C85C5C] text-[10px]">Kosongkan</button>
-            </div>
-            {cart.map((c) => (
-              <div key={c.id} className="flex justify-between text-[11px] bg-white/75 rounded-xl px-2.5 py-1.5">
-                <span>{c.name} ({c.qty}x)</span>
-                <b>{idr(c.price * c.qty)}</b>
-              </div>
-            ))}
-            <input required placeholder="Nama Pelanggan" value={orderForm.customer} onChange={(e) => setOrderForm({ ...orderForm, customer: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
-            <input required placeholder="Alamat / Lokasi" value={orderForm.address} onChange={(e) => setOrderForm({ ...orderForm, address: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
-            <div className="grid grid-cols-2 gap-2">
-              <select value={orderForm.payment} onChange={(e) => setOrderForm({ ...orderForm, payment: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
-                <option>Cash</option>
-                <option>Transfer</option>
-              </select>
-              <select value={orderForm.delivery} onChange={(e) => setOrderForm({ ...orderForm, delivery: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
-                <option>Diantar</option>
-                <option>Diambil di Gerai</option>
-              </select>
-            </div>
-            <button type="submit" className="w-full sg-card-sky text-white py-2.5 rounded-full text-xs font-extrabold flex items-center justify-center gap-1.5">
-              <Send className="w-3.5 h-3.5" /> Checkout WA ({idr(cartTotal)})
-            </button>
-          </form>
-        </>
-      )}
-    </ModuleShell>
-  );
+const [activeStoreId, setActiveStoreId] = useState(stores[0]?.id || null);
+const [cart, setCart] = useState([]);
+const [newStore, setNewStore] = useState({ name: '', wa: '', description: '' });
+const [newProduct, setNewProduct] = useState({ name: '', price: '', photo: '' });
+const [photoInputKey, setPhotoInputKey] = useState(0);
+const [orderForm, setOrderForm] = useState({ customer: '', address: '', payment: 'Cash', delivery: 'Diantar' });
+const activeStore = stores.find((s) => s.id === activeStoreId) || stores[0];
+const cartTotal = cart.reduce((s, i) => s + Number(i.price || 0) * i.qty, 0);
+const handlePhotoFileChange = (e) => {
+const file = e.target.files?.[0];
+if (!file) return;
+if (!file.type.startsWith('image/')) {
+notify('Pilih file gambar (JPG/PNG/WEBP)');
+return;
 }
-
-  return (
-    <ModuleShell title={activeStore?.name || 'Mega Food'} subtitle={activeStore?.description || 'UMKM Warga RT 01 / RW 02'} onBack={onBack}>
-
-          {activeStore && (
-            <form onSubmit={(e) => { e.preventDefault(); const prod = { id: `p-${Date.now()}`, name: newProduct.name.trim(), price: Number(newProduct.price || 0), photo: newProduct.photo }; updateStores((p) => p.map((s) => (s.id === activeStore.id ? { ...s, products: [...s.products, prod] } : s))); setNewProduct({ name: '', price: '', photo: '' }); setPhotoInputKey((k) => k + 1); notify('Produk ditambahkan'); }} className="space-y-1.5 pt-2 border-t border-[#DDE6E4]">
-              <p className="text-[11px] font-extrabold">Tambah Menu di {activeStore.name}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input required placeholder="Nama Produk" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-                <input type="number" required placeholder="Harga" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-              </div>
-              <div className="sg-pill rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
-                <input key={photoInputKey} type="file" accept="image/*" onChange={handlePhotoFileChange} className="text-[11px] w-full outline-none" />
-                {newProduct.photo && (
-                  <button type="button" onClick={() => { setNewProduct((prev) => ({ ...prev, photo: '' })); setPhotoInputKey((k) => k + 1); }} className="text-[10px] font-bold text-[#C85C5C] shrink-0">Hapus</button>
-                )}
-              </div>
-              {newProduct.photo && (
-                <img src={newProduct.photo} alt="Preview menu" className="w-16 h-16 rounded-xl object-cover border border-[#DDE6E4]" />
-              )}
-              <button type="submit" className="w-full sg-card-sky text-white py-1.5 rounded-full text-[11px] font-bold">+ Tambah Produk</button>
-            </form>
-          )}
-        </div>
-      )}
-
-      {stores.length === 0 ? (
-        <p className="text-xs text-center text-[#6B7678] py-4">Daftar gerai & menu masih kosong. Silakan diisi oleh Admin.</p>
-      ) : (
-        <>
-          <div className="flex gap-2 scroll-x-smooth pb-1">
-            {stores.map((st) => (
-              <div key={st.id} className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1.5 ${st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn'}`}>
-                <button type="button" onClick={() => { setActiveStoreId(st.id); setCart([]); }} className="flex items-center gap-1">
-                  <Store className="w-3 h-3" /> {st.name}
-                </button>
-                {isAdmin && (
-                  <button type="button" onClick={() => handleDeleteStore(st.id, st.name)} aria-label={`Hapus gerai ${st.name}`} className={`rounded-full p-0.5 ${st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'text-[#C85C5C] hover:bg-[#FCE7E7]'}`}>
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          {activeStore?.description && (
-
-          {activeStore && (
-            <form onSubmit={(e) => { e.preventDefault(); const prod = { id: `p-${Date.now()}`, name: newProduct.name.trim(), price: Number(newProduct.price || 0), photo: newProduct.photo }; updateStores((p) => p.map((s) => (s.id === activeStore.id ? { ...s, products: [...s.products, prod] } : s))); setNewProduct({ name: '', price: '', photo: '' }); setPhotoInputKey((k) => k + 1); notify('Produk ditambahkan'); }} className="space-y-1.5 pt-2 border-t border-[#DDE6E4]">
-              <p className="text-[11px] font-extrabold">Tambah Menu di {activeStore.name}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input required placeholder="Nama Produk" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-                <input type="number" required placeholder="Harga" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
-              </div>
-              <div className="sg-pill rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
-                <input key={photoInputKey} type="file" accept="image/*" onChange={handlePhotoFileChange} className="text-[11px] w-full outline-none" />
-                {newProduct.photo && (
-                  <button type="button" onClick={() => { setNewProduct((prev) => ({ ...prev, photo: '' })); setPhotoInputKey((k) => k + 1); }} className="text-[10px] font-bold text-[#C85C5C] shrink-0">Hapus</button>
-                )}
-              </div>
-              {newProduct.photo && (
-                <img src={newProduct.photo} alt="Preview menu" className="w-16 h-16 rounded-xl object-cover border border-[#DDE6E4]" />
-              )}
-              <button type="submit" className="w-full sg-card-sky text-white py-1.5 rounded-full text-[11px] font-bold">+ Tambah Produk</button>
-            </form>
-          )}
-        </div>
-      )}
-
-      {stores.length === 0 ? (
-        <p className="text-xs text-center text-[#6B7678] py-4">Daftar gerai & menu masih kosong. Silakan diisi oleh Admin.</p>
-      ) : (
-        <>
-          <div className="flex gap-2 scroll-x-smooth pb-1">
-            {stores.map((st) => (
-              <div key={st.id} className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1.5 ${st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn'}`}>
-                <button type="button" onClick={() => { setActiveStoreId(st.id); setCart([]); }} className="flex items-center gap-1">
-                  <Store className="w-3 h-3" /> {st.name}
-                </button>
-                {isAdmin && (
-                  <button type="button" onClick={() => handleDeleteStore(st.id, st.name)} aria-label={`Hapus gerai ${st.name}`} className={`rounded-full p-0.5 ${st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'text-[#C85C5C] hover:bg-[#FCE7E7]'}`}>
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-          {activeStore?.description && (
+const reader = new FileReader();
+reader.onload = () => {
+const img = new Image();
+img.onload = () => {
+try {
+const maxSide = 640;
+const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+const canvas = document.createElement('canvas');
+canvas.width = Math.max(1, Math.round(img.width * scale));
+canvas.height = Math.max(1, Math.round(img.height * scale));
+const ctx = canvas.getContext('2d');
+if (!ctx) return;
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+const compressed = canvas.toDataURL('image/jpeg', 0.72);
+setNewProduct((prev) => ({ ...prev, photo: compressed }));
+} catch {
+notify('Gagal memproses foto produk');
+}
+};
+img.src = String(reader.result || '');
+};
+reader.readAsDataURL(file);
+};
+const handleDeleteStore = (storeId, storeName) => {
+if (!isAdmin) return;
+const remaining = stores.filter((s) => s.id !== storeId);
+updateStores(remaining);
+if (activeStoreId === storeId) {
+setActiveStoreId(remaining[0]?.id || null);
+setCart([]);
+}
+notify(⁠Gerai "${storeName}" dihapus⁠);
+};
+return (
+<ModuleShell title={activeStore?.name || 'Mega Food'} subtitle={activeStore?.description || 'UMKM Warga RT 01 / RW 02'} onBack={onBack}>
+{isAdmin && (
+<div className="sg-pill rounded-2xl p-3 space-y-2">
+<form
+onSubmit={(e) => {
+e.preventDefault();
+const st = {
+id: ⁠st-${Date.now()}⁠,
+name: newStore.name.trim(),
+wa: newStore.wa.trim(),
+description: newStore.description.trim(),
+products: [],
+};
+updateStores((p) => [...p, st]);
+setActiveStoreId(st.id);
+setNewStore({ name: '', wa: '', description: '' });
+notify('Gerai UMKM ditambahkan');
+}}
+className="space-y-1.5"
+>
+<p className="text-[11px] font-extrabold">Admin: Tambah Gerai UMKM</p>
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+<input required placeholder="Nama Gerai" value={newStore.name} onChange={(e) => setNewStore({ ...newStore, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+<input required placeholder="No. WA Gerai" value={newStore.wa} onChange={(e) => setNewStore({ ...newStore, wa: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+</div>
+<input placeholder="Deskripsi (info jual apa saja)" value={newStore.description} onChange={(e) => setNewStore({ ...newStore, description: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
+<button type="submit" className="w-full sg-btn py-1.5 rounded-full text-[11px] font-bold text-[#639AB8]">+ Tambah Gerai</button>
+</form>
+{activeStore && (
+<form
+onSubmit={(e) => {
+e.preventDefault();
+const prod = {
+id: ⁠p-${Date.now()}⁠,
+name: newProduct.name.trim(),
+price: Number(newProduct.price || 0),
+photo: newProduct.photo,
+};
+updateStores((p) => p.map((s) => (s.id === activeStore.id ? { ...s, products: [...s.products, prod] } : s)));
+setNewProduct({ name: '', price: '', photo: '' });
+setPhotoInputKey((k) => k + 1);
+notify('Produk ditambahkan');
+}}
+className="space-y-1.5 pt-2 border-t border-[#DDE6E4]"
+>
+<p className="text-[11px] font-extrabold">Tambah Menu di {activeStore.name}</p>
+<div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+<input required placeholder="Nama Produk" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+<input type="number" required placeholder="Harga" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+</div>
+<div className="sg-pill rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+<input key={photoInputKey} type="file" accept="image/*" onChange={handlePhotoFileChange} className="text-[11px] w-full outline-none" />
+{newProduct.photo && (
+<button
+type="button"
+onClick={() => {
+setNewProduct((prev) => ({ ...prev, photo: '' }));
+setPhotoInputKey((k) => k + 1);
+}}
+className="text-[10px] font-bold text-[#C85C5C] shrink-0"
+>
+Hapus
+</button>
+)}
+</div>
+{newProduct.photo && (
+<img src={newProduct.photo} alt="Preview menu" className="w-16 h-16 rounded-xl object-cover border border-[#DDE6E4]" />
+)}
+<button type="submit" className="w-full sg-card-sky text-white py-1.5 rounded-full text-[11px] font-bold">+ Tambah Produk</button>
+</form>
+)}
+</div>
+)}
+{stores.length === 0 ? (
+<p className="text-xs text-center text-[#6B7678] py-4">Daftar gerai & menu masih kosong. Silakan diisi oleh Admin.</p>
+) : (
+<>
+<div className="flex gap-2 scroll-x-smooth pb-1">
+{stores.map((st) => (
+<div key={st.id} className={⁠px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1.5 ${st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn'}⁠}>
+<button type="button" onClick={() => { setActiveStoreId(st.id); setCart([]); }} className="flex items-center gap-1">
+<Store className="w-3 h-3" /> {st.name}
+</button>
+{isAdmin && (
+<button
+type="button"
+onClick={() => handleDeleteStore(st.id, st.name)}
+aria-label={⁠Hapus gerai ${st.name}⁠}
+className={⁠rounded-full p-0.5 ${st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'text-[#C85C5C] hover:bg-[#FCE7E7]'}⁠}
+>
+<Trash2 className="w-3 h-3" />
+</button>
+)}
+</div>
+))}
+</div>
+{activeStore?.description && (
+<p className="text-[11px] text-[#546062] bg-white/70 rounded-xl px-3 py-2">{activeStore.description}</p>
+)}
+<div className="space-y-2">
+{(activeStore?.products || []).map((p) => (
+<div key={p.id} className="sg-pill rounded-2xl p-2.5 flex items-center gap-2.5">
+{p.photo ? <img src={p.photo} alt={p.name} className="w-14 h-14 rounded-xl object-cover shrink-0" /> : <div className="w-14 h-14 rounded-xl bg-[#E5F0F6] shrink-0" />}
+<div className="min-w-0 flex-1">
+<p className="text-xs font-extrabold truncate">{p.name}</p>
+<p className="text-[11px] font-bold text-[#639AB8]">{idr(p.price)}</p>
+</div>
+<div className="flex items-center gap-1.5 shrink-0">
+<button
+type="button"
+onClick={() => {
+setCart((prev) => {
+const f = prev.find((i) => i.id === p.id);
+return f ? prev.map((i) => (i.id === p.id ? { ...i, qty: i.qty + 1 } : i)) : [...prev, { ...p, qty: 1 }];
+});
+notify(⁠${p.name} masuk keranjang⁠);
+}}
+className="sg-card-peach px-3 py-1.5 rounded-full text-[10px] font-extrabold"
+>
++ Keranjang
+</button>
+{isAdmin && (
+<button
+type="button"
+onClick={() => {
+updateStores((prev) => prev.map((s) => (s.id === activeStore.id ? { ...s, products: s.products.filter((x) => x.id !== p.id) } : s)));
+setCart((prev) => prev.filter((item) => item.id !== p.id));
+notify('Produk dihapus');
+}}
+className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center"
+aria-label="Hapus produk"
+>
+<Trash2 className="w-3.5 h-3.5" />
+</button>
+)}
+</div>
+</div>
+))}
+</div>
+<form
+onSubmit={(e) => {
+e.preventDefault();
+if (!cart.length) return notify('Pilih minimal 1 produk');
+const items = cart.map((i, idx) => ⁠${idx + 1}. ${i.name} (${i.qty}x) = ${idr(i.price * i.qty)}⁠).join('\n');
+const msg = ⁠Halo *${activeStore.name}*,\nSaya mau pesan:\n\n${items}\n\n*Total: ${idr(cartTotal)}*\nNama: ${orderForm.customer}\nAlamat: ${orderForm.address}\nPembayaran: ${orderForm.payment}\nPengambilan: ${orderForm.delivery}⁠;
+window.open(⁠https://wa.me/${toWaPhone(activeStore.wa)}?text=${encodeURIComponent(msg)}⁠, '_blank');
+}}
+className="sg-pill rounded-2xl p-3 space-y-2"
+>
+<div className="flex justify-between text-xs font-extrabold">
+<span>Keranjang ({cart.reduce((s, i) => s + i.qty, 0)})</span>
+<button type="button" onClick={() => setCart([])} className="text-[#C85C5C] text-[10px]">Kosongkan</button>
+</div>
+{cart.map((c) => (
+<div key={c.id} className="flex justify-between text-[11px] bg-white/75 rounded-xl px-2.5 py-1.5">
+<span>{c.name} ({c.qty}x)</span>
+<b>{idr(c.price * c.qty)}</b>
+</div>
+))}
+<input required placeholder="Nama Pelanggan" value={orderForm.customer} onChange={(e) => setOrderForm({ ...orderForm, customer: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+<input required placeholder="Alamat / Lokasi" value={orderForm.address} onChange={(e) => setOrderForm({ ...orderForm, address: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+<div className="grid grid-cols-2 gap-2">
+<select value={orderForm.payment} onChange={(e) => setOrderForm({ ...orderForm, payment: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
+<option>Cash</option>
+<option>Transfer</option>
+</select>
+<select value={orderForm.delivery} onChange={(e) => setOrderForm({ ...orderForm, delivery: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
+<option>Diantar</option>
+<option>Diambil di Gerai</option>
+</select>
+</div>
+<button type="submit" className="w-full sg-card-sky text-white py-2.5 rounded-full text-xs font-extrabold flex items-center justify-center gap-1.5">
+<Send className="w-3.5 h-3.5" /> Checkout WA ({idr(cartTotal)})
+</button>
+</form>
+</>
+)}
+</ModuleShell>
+);
+}
 // ... existing code ...function RondaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ day: '', regu: '', membersText: '' });
   const [editingId, setEditingId] = useState(null);
