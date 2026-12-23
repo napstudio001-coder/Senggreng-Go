@@ -1859,7 +1859,7 @@ function AssetsModule({ appData, updateAppData, isAdmin, notify, onBack }) {
         e.preventDefault();
         const newLoan = { id: `ln-${Date.now()}`, ...loanForm, status: 'Tunggu' };
         updateAppData((p) => ({ ...p, assetLoans: [newLoan, ...p.assetLoans] }));
-        const waPhone = getKetuaRtWa();
+        const waPhone = `6285226896872`;
         const msg = `Halo Ketua RT 01 / RW 02 Mijen,\nPengajuan pinjaman aset:\n- Peminjam: ${loanForm.borrower}\n- Aset: ${loanForm.assetName}\n- Tanggal: ${loanForm.date}`;
         if (waPhone) {
           window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
