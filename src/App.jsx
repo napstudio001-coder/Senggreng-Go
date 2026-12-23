@@ -1738,6 +1738,48 @@ function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
             ))}
           </div>
           {activeStore?.description && (
+
+          {activeStore && (
+            <form onSubmit={(e) => { e.preventDefault(); const prod = { id: `p-${Date.now()}`, name: newProduct.name.trim(), price: Number(newProduct.price || 0), photo: newProduct.photo }; updateStores((p) => p.map((s) => (s.id === activeStore.id ? { ...s, products: [...s.products, prod] } : s))); setNewProduct({ name: '', price: '', photo: '' }); setPhotoInputKey((k) => k + 1); notify('Produk ditambahkan'); }} className="space-y-1.5 pt-2 border-t border-[#DDE6E4]">
+              <p className="text-[11px] font-extrabold">Tambah Menu di {activeStore.name}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input required placeholder="Nama Produk" value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+                <input type="number" required placeholder="Harga" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+              </div>
+              <div className="sg-pill rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+                <input key={photoInputKey} type="file" accept="image/*" onChange={handlePhotoFileChange} className="text-[11px] w-full outline-none" />
+                {newProduct.photo && (
+                  <button type="button" onClick={() => { setNewProduct((prev) => ({ ...prev, photo: '' })); setPhotoInputKey((k) => k + 1); }} className="text-[10px] font-bold text-[#C85C5C] shrink-0">Hapus</button>
+                )}
+              </div>
+              {newProduct.photo && (
+                <img src={newProduct.photo} alt="Preview menu" className="w-16 h-16 rounded-xl object-cover border border-[#DDE6E4]" />
+              )}
+              <button type="submit" className="w-full sg-card-sky text-white py-1.5 rounded-full text-[11px] font-bold">+ Tambah Produk</button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {stores.length === 0 ? (
+        <p className="text-xs text-center text-[#6B7678] py-4">Daftar gerai & menu masih kosong. Silakan diisi oleh Admin.</p>
+      ) : (
+        <>
+          <div className="flex gap-2 scroll-x-smooth pb-1">
+            {stores.map((st) => (
+              <div key={st.id} className={`px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 flex items-center gap-1.5 ${st.id === activeStore?.id ? 'sg-card-sky text-white' : 'sg-btn'}`}>
+                <button type="button" onClick={() => { setActiveStoreId(st.id); setCart([]); }} className="flex items-center gap-1">
+                  <Store className="w-3 h-3" /> {st.name}
+                </button>
+                {isAdmin && (
+                  <button type="button" onClick={() => handleDeleteStore(st.id, st.name)} aria-label={`Hapus gerai ${st.name}`} className={`rounded-full p-0.5 ${st.id === activeStore?.id ? 'hover:bg-white/20 text-white' : 'text-[#C85C5C] hover:bg-[#FCE7E7]'}`}>
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {activeStore?.description && (
 // ... existing code ...function RondaModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({ day: '', regu: '', membersText: '' });
   const [editingId, setEditingId] = useState(null);
