@@ -747,7 +747,7 @@ function SenggrengGoApp() {
                 </h3>
                 <span className="text-[10px] font-bold text-[#639AB8]">12 Modul</span>
               </div>
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-4 gap-1.5">
                 {tiles.map((t) => {
                   const Icon = FEATURE_ICONS[t.id] || Home;
                   const iconBg =
@@ -763,9 +763,9 @@ function SenggrengGoApp() {
                       key={t.id}
                       type="button"
                       onClick={() => setActiveTab(t.id)}
-                      className="sg-card rounded-2xl px-2 py-3 flex flex-col items-center justify-center text-center min-w-0 overflow-hidden active:scale-95 transition"
+                      className="sg-card rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center min-w-0 overflow-hidden active:scale-95 transition"
                     >
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 mb-1.5 ${iconBg}`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mb-1.5 ${iconBg}`}>
                         <Icon className="w-5 h-5" />
                       </div>
                       <span className="text-[9px] font-bold text-[#639AB8] w-full truncate">{t.stat}</span>
