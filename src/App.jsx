@@ -882,6 +882,9 @@ function SenggrengGoApp() {
                   );
                 })}
               </div>
+             </div>
+            </div>
+          </>
         )}
 
         {activeTab === 'kk' && (
