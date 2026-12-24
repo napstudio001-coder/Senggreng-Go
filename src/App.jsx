@@ -2286,9 +2286,12 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [photos, setPhotos] = useState([]);
   const [uploading, setUploading] = useState(false);
 
+  const CLOUD_NAME = 'jb67fgcm';
+  const UPLOAD_PRESET = 'senggreng_pesset';
+
   const items = Array.isArray(appData?.galeri) ? appData.galeri : [];
 
-  const compressImage = (file, maxWidth = 720, quality = 0.65) =>
+  const compressImage = (file, maxWidth = 1000, quality = 0.8) =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('read_error'));
@@ -2313,6 +2316,27 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
       reader.readAsDataURL(file);
     });
 
+  const uploadToCloudinary = async (dataUrl) => {
+    const formData = new FormData();
+    formData.append('file', dataUrl);
+    formData.append('upload_preset', UPLOAD_PRESET);
+    formData.append('folder', 'senggreng_galeri');
+
+    const endpoint = 'https://cloudinary.com' + CLOUD_NAME + '/image/upload';
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData?.error?.message || 'Gagal upload ke Cloudinary');
+    }
+
+    const result = await response.json();
+    return result.secure_url.replace('/upload/', '/upload/q_auto,f_auto/');
+  };
+
   const handleFiles = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 4);
     e.target.value = '';
@@ -2336,32 +2360,39 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     if (uploading) return notify?.('Tunggu proses foto selesai');
     if (!photos.length) return notify?.('Pilih minimal 1 foto dulu');
 
-    const newPost = {
-      id: `gal-${Date.now()}`,
-      title: title.trim() || 'Kegiatan Warga',
-      date: date.trim() || '24 Des 2026',
-      photos,
-      image: photos[0],
-    };
-
     setUploading(true);
     try {
+      notify?.('Mengunggah foto ke Cloudinary...');
+      const uploadedUrls = await Promise.all(
+        photos.map((photoDataUrl) => uploadToCloudinary(photoDataUrl))
+      );
+
+      const newPost = {
+        id: `gal-${Date.now()}`,
+        title: title.trim() || 'Kegiatan Warga',
+        date: date.trim() || '24 Des 2026',
+        photos: uploadedUrls,
+        image: uploadedUrls[0],
+      };
+
       const current = Array.isArray(appData?.galeri) ? appData.galeri : [];
       const nextList = [newPost, ...current];
       const res = updateAppData?.((prev) => ({
         ...(prev || appData || {}),
         galeri: [newPost, ...(Array.isArray(prev?.galeri) ? prev.galeri : current)],
       }));
+
       if (res && typeof res.then === 'function') {
         await res;
       } else if (typeof updateAppData === 'function' && (!appData || appData.galeri === current)) {
         updateAppData({ ...(appData || {}), galeri: nextList });
       }
+
       setTitle('');
       setPhotos([]);
       notify?.('Kegiatan berhasil diunggah');
     } catch (err) {
-      notify?.(err?.message ? `Gagal simpan: ${err.message}` : 'Gagal menyimpan foto (cek ukuran/Firestore)');
+      notify?.(err?.message ? `Gagal: ${err.message}` : 'Gagal mengunggah foto');
     } finally {
       setUploading(false);
     }
@@ -2395,15 +2426,15 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             className="w-full rounded-2xl bg-white/85 px-3.5 py-2.5 text-xs text-center font-semibold outline-none"
           />
           <label className="block w-full text-center sg-btn rounded-2xl py-2.5 text-xs font-bold text-[#3D4648] cursor-pointer">
-            {uploading ? 'Memproses foto...' : photos.length ? `${photos.length} Foto Terpilih` : 'Pilih Foto (1-4)'}
-            <input type="file" accept="image/*" multiple onChange={handleFiles} className="hidden" />
+            {uploading ? 'Memproses / Mengunggah...' : photos.length ? `${photos.length} Foto Terpilih` : 'Pilih Foto (1-4)'}
+            <input type="file" accept="image/*" multiple onChange={handleFiles} disabled={uploading} className="hidden" />
           </label>
           <button
             type="submit"
             disabled={uploading}
             className="w-full sg-card-sky text-white rounded-2xl py-2.5 text-xs font-extrabold disabled:opacity-60"
           >
-            + Unggah Kegiatan
+            {uploading ? 'Sedang Mengunggah...' : '+ Unggah Kegiatan'}
           </button>
         </form>
       )}
