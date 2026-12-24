@@ -1179,28 +1179,22 @@ function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 }
 
 function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
-  const nominal = Number(appData.jimpitanNominal || 5000);
-  const currentMonth = appData.jimpitanMonth || '2026-12';
+  const nominal = Number(appData?.jimpitanNominal || 5000);
+  const currentMonth = appData?.jimpitanMonth || '2026-12';
   const [selectedYear, setSelectedYear] = useState(() => (currentMonth.split('-')[0] || '2026'));
   const [tab, setTab] = useState('monthly'); // 'monthly' | 'yearly'
   const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
   const yearOptions = ['2025', '2026', '2027', '2028'];
 
-  const kkSource = Array.isArray(appData?.kkList)
-    ? appData.kkList
-    : Array.isArray(appData?.kkData)
-      ? appData.kkData
-      : Array.isArray(appData?.kkRecords)
-        ? appData.kkRecords
-        : Array.isArray(appData?.dataKK)
-          ? appData.dataKK
-          : Array.isArray(appData?.households)
-            ? appData.households
-            : Array.isArray(appData?.wargaList)
-              ? appData.wargaList
-              : Array.isArray(appData?.kk)
-                ? appData.kk
-                : [];
+  const kkSource = [
+    appData?.kkList,
+    appData?.kkData,
+    appData?.kkRecords,
+    appData?.dataKK,
+    appData?.households,
+    appData?.wargaList,
+    appData?.kk,
+  ].find(Array.isArray) || [];
 
   const normKey = (v) => String(v ?? '').replace(/\D+/g, '').trim() || String(v ?? '').trim();
 
@@ -1222,7 +1216,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     return String(v).trim();
   };
 
-    const getKkName = (rec, idx = -1) => {
+  const getKkName = (rec, idx = -1) => {
     const direct = pickNameFromObj(rec);
     if (direct) return direct;
 
@@ -1255,12 +1249,12 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     return fallbackNo ? `KK ${fallbackNo}` : `KK #${idx >= 0 ? idx + 1 : ''}`;
   };
 
-  const records = Array.isArray(appData.jimpitanRecords) ? appData.jimpitanRecords : [];
+  const records = Array.isArray(appData?.jimpitanRecords) ? appData.jimpitanRecords : [];
   const totalSaldo = records.reduce((s, r) => s + (r.checks || []).filter(Boolean).length, 0) * nominal;
 
   const getChecksForMonth = (rec, ym) => {
-    if (rec.yearlyChecks && Array.isArray(rec.yearlyChecks[ym])) return rec.yearlyChecks[ym];
-    if (ym === currentMonth && Array.isArray(rec.checks)) return rec.checks;
+    if (rec?.yearlyChecks && Array.isArray(rec.yearlyChecks[ym])) return rec.yearlyChecks[ym];
+    if (ym === currentMonth && Array.isArray(rec?.checks)) return rec.checks;
     return [false, false, false, false];
   };
 
@@ -1372,7 +1366,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   };
 
   const shareWA = () => {
-    const rtRwLabel = appData.rtRwLabel || appData.wilayah || 'RT 01 / RW 02';
+    const rtRwLabel = appData?.rtRwLabel || appData?.wilayah || 'RT 01 / RW 02';
     const salam = 'Assalamu’alaikum Wr. Wb. Bapak/Ibu warga, izin menyampaikan rekap jimpitan berikut:';
     const penutup = 'Matur nuwun atas guyub rukun & partisipasinya. Semoga berkah untuk kita semua.';
 
@@ -1380,7 +1374,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
       const lines = records.map((r, i) => {
         const st = getYearStats(r, selectedYear);
         const status = st.remainWeeks === 0 ? 'Lunas' : `Kurang ${st.remainWeeks} mgg`;
-        return `${i + 1}. *${getKkName(r)}*\n   ${st.paidWeeks}/48 mgg • ${idr(st.paidAmount)} (${status})`;
+        return `${i + 1}. *${getKkName(r, i)}*\n   ${st.paidWeeks}/48 mgg • ${idr(st.paidAmount)} (${status})`;
       });
       const text = encodeURIComponent(
         `${salam}\n\n*Rekap Jimpitan Tahunan ${selectedYear}*\n_${rtRwLabel}_\n\n${lines.join('\n')}\n\n*Total Terkumpul: ${idr(totalYearlySaldo)}*\n\n${penutup}`
@@ -1390,10 +1384,10 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     }
 
     const lines = records.map((r, i) => {
-      const checks = Array.isArray(r.checks) ? r.checks : [false, false, false, false];
+      const checks = getChecksForMonth(r, currentMonth);
       const paid = checks.filter(Boolean).length * nominal;
       const marks = checks.map((ok, idx) => `${ok ? '✅' : '⬜'}M${idx + 1}`).join(' ');
-      return `${i + 1}. *${getKkName(r)}* — ${idr(paid)}\n   ${marks}`;
+      return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}`;
     });
     const text = encodeURIComponent(
       `${salam}\n\n*Rekap Jimpitan ${formatMonthLabel(currentMonth)}*\n_${rtRwLabel}_\n\n${lines.join('\n')}\n\n*Total Bulan Ini: ${idr(totalSaldo)}*\n\n${penutup}`
@@ -1437,24 +1431,24 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 
       {tab === 'monthly' ? (
         <div className="space-y-2">
-          {records.map((r) => {
+          {records.map((r, idx) => {
             const checks = getChecksForMonth(r, currentMonth);
-            const kkLabel = getKkName(r);
+            const kkLabel = getKkName(r, idx);
             return (
-              <div key={r.id} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+              <div key={r.id ?? idx} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0 flex-1">
                   <p className="font-extrabold text-[#2E3638] truncate">{kkLabel}</p>
                   <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</p>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  {checks.map((ok, idx) => (
+                  {checks.map((ok, wIdx) => (
                     <button
-                      key={idx}
+                      key={wIdx}
                       type="button"
-                      onClick={() => toggleWeek(r.id, idx)}
+                      onClick={() => toggleWeek(r.id, wIdx)}
                       className={`px-2 py-1 rounded-lg text-[10px] font-bold ${ok ? 'sg-card-sky text-white' : 'sg-btn text-[#6B7678]'}`}
                     >
-                      M{idx + 1}
+                      M{wIdx + 1}
                     </button>
                   ))}
                 </div>
@@ -1468,11 +1462,11 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             <span className="font-bold">Total {selectedYear}</span>
             <span className="font-extrabold text-[#4E9690]">{idr(totalYearlySaldo)}</span>
           </div>
-          {records.map((r) => {
+          {records.map((r, idx) => {
             const st = getYearStats(r, selectedYear);
-            const kkLabel = getKkName(r);
+            const kkLabel = getKkName(r, idx);
             return (
-              <div key={r.id} className="sg-pill rounded-2xl p-3 space-y-2 text-xs">
+              <div key={r.id ?? idx} className="sg-pill rounded-2xl p-3 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold text-[#2E3638] truncate">{kkLabel}</span>
                   <span className="text-[10px] font-bold text-[#639AB8] shrink-0">{st.paidWeeks}/48 mgg</span>
@@ -1492,8 +1486,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
       )}
     </ModuleShell>
   );
-}
-function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
+}function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
   const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
