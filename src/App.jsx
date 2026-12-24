@@ -1303,6 +1303,109 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const shareWA = () => {
     if (tab === 'yearly') {
       const lines = appData.jimpitanRecords.map((r, i) => {
+        const st = getYearStats(r, selectedYear);
+        return `${i + 1}. *${r.name}* — ${st.paidWeeks}/48 mgg (${idr(st.paidAmount)})`;
+      });
+      const text = encodeURIComponent(
+        `Rekap Jimpitan Tahunan ${selectedYear}\n${lines.join('\n')}\n*Total: ${idr(totalYearlySaldo)}*`
+      );
+      window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    const lines = appData.jimpitanRecords.map((r, i) => {
+      const checks = Array.isArray(r.checks) ? r.checks : [false, false, false, false];
+      const paid = checks.filter(Boolean).length * nominal;
+      const marks = checks.map((ok, idx) => `${ok ? '✅' : '⬜'}M${idx + 1}`).join(' ');
+      return `${i + 1}. *${r.name}* — ${idr(paid)}\n   ${marks}`;
+    });
+    const text = encodeURIComponent(
+      `Rekap Jimpitan ${formatMonthLabel(currentMonth)}\n${lines.join('\n')}\n*Total: ${idr(totalSaldo)}*`
+    );
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <ModuleShell title="Jimpitan Warga" subtitle={`Bulan ini: ${idr(totalSaldo)}`} onBack={onBack}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex gap-1.5">
+          <button
+            type="button"
+            onClick={() => setTab('monthly')}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${tab === 'monthly' ? 'sg-card-sky text-white' : 'sg-btn text-[#3D4648]'}`}
+          >
+            Bulanan
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('yearly')}
+            className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${tab === 'yearly' ? 'sg-card-sky text-white' : 'sg-btn text-[#3D4648]'}`}
+          >
+            Rekap {selectedYear}
+          </button>
+        </div>
+        <button type="button" onClick={shareWA} className="sg-btn px-3 py-1.5 rounded-full text-[11px] font-bold text-[#4E9690]">
+          Share WA
+        </button>
+      </div>
+
+      {tab === 'monthly' ? (
+        <div className="space-y-2">
+          {appData.jimpitanRecords.map((r) => {
+            const checks = Array.isArray(r.checks) ? r.checks : [false, false, false, false];
+            return (
+              <div key={r.id} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <p className="font-extrabold truncate">{r.name}</p>
+                  <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</p>
+                </div>
+                <div className="flex gap-1 shrink-0">
+                  {checks.map((ok, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => toggleWeek(r.id, idx)}
+                      className={`px-2 py-1 rounded-lg text-[10px] font-bold ${ok ? 'sg-card-sky text-white' : 'sg-btn text-[#6B7678]'}`}
+                    >
+                      M{idx + 1}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between sg-pill rounded-2xl px-3 py-2 text-xs">
+            <span className="font-bold">Total {selectedYear}</span>
+            <span className="font-extrabold text-[#4E9690]">{idr(totalYearlySaldo)}</span>
+          </div>
+          {appData.jimpitanRecords.map((r) => {
+            const st = getYearStats(r, selectedYear);
+            return (
+              <div key={r.id} className="sg-pill rounded-2xl p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold">{r.name}</span>
+                  <span className="text-[10px] font-bold text-[#639AB8]">{st.paidWeeks}/48 mgg</span>
+                </div>
+                {isAdmin && (
+                  <div className="flex flex-wrap gap-1.5">
+                    <button type="button" onClick={() => addRapelWeeks(r.id, 1)} className="sg-btn px-2.5 py-1 rounded-full text-[10px] font-bold">+1 Mgg</button>
+                    <button type="button" onClick={() => addRapelWeeks(r.id, 4)} className="sg-btn px-2.5 py-1 rounded-full text-[10px] font-bold">+1 Bln</button>
+                    <button type="button" onClick={() => payFullYear(r.id)} className="sg-card-sky text-white px-2.5 py-1 rounded-full text-[10px] font-bold">Lunasi 1 Thn</button>
+                    <button type="button" onClick={() => resetYear(r.id)} className="px-2.5 py-1 rounded-full bg-[#FCE7E7] text-[#C85C5C] text-[10px] font-bold">Reset</button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </ModuleShell>
+  );
+}
+
 function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
   const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
   const [editingId, setEditingId] = useState(null);
