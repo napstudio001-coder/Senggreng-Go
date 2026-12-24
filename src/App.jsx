@@ -1186,52 +1186,68 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
   const yearOptions = ['2025', '2026', '2027', '2028'];
 
-  const kkSource = Array.isArray(appData.kkList)
+  const kkSource = Array.isArray(appData?.kkList)
     ? appData.kkList
-    : Array.isArray(appData.kkRecords)
-      ? appData.kkRecords
-      : Array.isArray(appData.dataKK)
-        ? appData.dataKK
-        : Array.isArray(appData.households)
-          ? appData.households
-          : Array.isArray(appData.wargaList)
-            ? appData.wargaList
-            : Array.isArray(appData.kk)
-              ? appData.kk
-              : [];
+    : Array.isArray(appData?.kkData)
+      ? appData.kkData
+      : Array.isArray(appData?.kkRecords)
+        ? appData.kkRecords
+        : Array.isArray(appData?.dataKK)
+          ? appData.dataKK
+          : Array.isArray(appData?.households)
+            ? appData.households
+            : Array.isArray(appData?.wargaList)
+              ? appData.wargaList
+              : Array.isArray(appData?.kk)
+                ? appData.kk
+                : [];
 
   const normKey = (v) => String(v ?? '').replace(/\D+/g, '').trim() || String(v ?? '').trim();
 
-  const getKkName = (rec) => {
-    const direct =
-      rec?.name ||
-      rec?.nama ||
-      rec?.kkName ||
-      rec?.kepalaKeluarga ||
-      rec?.headName ||
-      rec?.namaKk;
-    if (direct && String(direct).trim()) return String(direct).trim();
+  const pickNameFromObj = (obj) => {
+    if (!obj || typeof obj !== 'object') return '';
+    const v =
+      obj.name ||
+      obj.nama ||
+      obj.kkName ||
+      obj.kepalaKeluarga ||
+      obj.kepala_keluarga ||
+      obj.headName ||
+      obj.namaKk ||
+      obj.nama_kk ||
+      obj.kk?.kepalaKeluarga ||
+      obj.kk?.nama ||
+      obj.kk?.name ||
+      '';
+    return String(v).trim();
+  };
 
-    const recKkKey = normKey(rec?.kkId || rec?.noKk || rec?.kkNo || rec?.kk);
-    const matched = kkSource.find((k, idx) => {
-      if (rec?.kkId && (k?.id === rec.kkId || String(k?.id) === String(rec.kkId))) return true;
-      if (rec?.id && (k?.id === rec.id || String(k?.id) === String(rec.id))) return true;
-      const kKey = normKey(k?.noKk || k?.kkNo || k?.no_kk || k?.kkId || k?.id);
+  const getKkName = (rec, idx = -1) => {
+    const direct = pickNameFromObj(rec);
+    if (direct) return direct;
+
+    const recKkKey = normKey(rec?.kkId || rec?.kk_id || rec?.noKk || rec?.no_kk || rec?.kkNo || rec?.kk);
+    const matched = kkSource.find((k, kIdx) => {
+      if (rec?.kkId && String(k?.id) === String(rec.kkId)) return true;
+      if (rec?.kk_id && String(k?.id) === String(rec.kk_id)) return true;
+      if (rec?.id && String(k?.id) === String(rec.id)) return true;
+      const kKey = normKey(k?.noKk || k?.no_kk || k?.kkNo || k?.kkId || k?.id);
       if (recKkKey && kKey && recKkKey === kKey) return true;
-      if (typeof rec?.kkIndex === 'number' && rec.kkIndex === idx) return true;
+      if (typeof rec?.kkIndex === 'number' && rec.kkIndex === kIdx) return true;
       return false;
     });
 
-    const fromKk =
-      matched?.kepalaKeluarga ||
-      matched?.namaKepalaKeluarga ||
-      matched?.name ||
-      matched?.nama ||
-      matched?.kkName;
-    if (fromKk && String(fromKk).trim()) return String(fromKk).trim();
+    const fromKk = pickNameFromObj(matched);
+    if (fromKk) return fromKk;
 
-    const fallbackNo = rec?.noKk || rec?.kkNo || matched?.noKk || matched?.kkNo;
-    return fallbackNo ? `KK ${fallbackNo}` : 'KK Tanpa Nama';
+    // Fallback terakhir: cocokkan urutan indeks bila daftar KK ada
+    if (idx >= 0 && kkSource[idx]) {
+      const byIndex = pickNameFromObj(kkSource[idx]);
+      if (byIndex) return byIndex;
+    }
+
+    const fallbackNo = rec?.noKk || rec?.no_kk || rec?.kkNo || matched?.noKk || matched?.no_kk;
+    return fallbackNo ? `KK ${fallbackNo}` : `KK #${idx >= 0 ? idx + 1 : ''}`;
   };
 
   const records = Array.isArray(appData.jimpitanRecords) ? appData.jimpitanRecords : [];
