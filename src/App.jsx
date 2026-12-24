@@ -932,12 +932,12 @@ function SenggrengGoApp() {
         )}
       </main>
 
-      // BOTTOM NAV 
+      {/* BOTTOM NAV */}
       <nav
         className="no-print fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm sg-card rounded-full px-2.5 py-2 flex items-center justify-around z-40"
         style={{ marginBottom: 'env(safe-area-inset-bottom)' }}
       >
-        {
+        {[
           { id: 'home', label: 'Beranda', icon: Home },
           { id: 'mfood', label: 'Mega Food', icon: ShoppingBag },
           { id: 'kas', label: 'Kas RT', icon: BookOpen },
