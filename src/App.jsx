@@ -2245,7 +2245,7 @@ function AssetsModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   );
 }
 
-function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+function GaleriModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('24 Des 2026');
   const [photos, setPhotos] = useState([]);
@@ -2253,21 +2253,25 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 
   const items = Array.isArray(appData?.galeri) ? appData.galeri : [];
 
-  const compressImage = (file, maxWidth = 900, quality = 0.72) =>
+  const compressImage = (file, maxWidth = 720, quality = 0.65) =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = reject;
+      reader.onerror = () => reject(new Error('read_error'));
       reader.onload = (ev) => {
         const img = new Image();
-        img.onerror = reject;
+        img.onerror = () => resolve(ev.target.result);
         img.onload = () => {
-          const scale = Math.min(1, maxWidth / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
+          try {
+            const scale = Math.min(1, maxWidth / (img.width || maxWidth));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || maxWidth) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || maxWidth) * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(ev.target.result);
+          }
         };
         img.src = ev.target.result;
       };
@@ -2281,10 +2285,48 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     setUploading(true);
     try {
       const compressed = await Promise.all(files.map((f) => compressImage(f)));
-      setPhotos(compressed);
-      notify?.(`${compressed.length} foto siap diunggah`);
+      const valid = compressed.filter((s) => typeof s === 'string' && s.startsWith('data:image'));
+      setPhotos(valid);
+      notify?.(valid.length ? `${valid.length} foto siap diunggah` : 'Format foto tidak didukung');
     } catch {
       notify?.('Gagal memproses foto');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleUpload = async (e) => {
+    e.preventDefault();
+    if (!isAdmin) return notify?.('Login Admin untuk mengunggah');
+    if (uploading) return notify?.('Tunggu proses foto selesai');
+    if (!photos.length) return notify?.('Pilih minimal 1 foto dulu');
+
+    const newPost = {
+      id: `gal-${Date.now()}`,
+      title: title.trim() || 'Kegiatan Warga',
+      date: date.trim() || '24 Des 2026',
+      photos,
+      image: photos[0],
+    };
+
+    setUploading(true);
+    try {
+      const current = Array.isArray(appData?.galeri) ? appData.galeri : [];
+      const nextList = [newPost, ...current];
+      const res = updateAppData?.((prev) => ({
+        ...(prev || appData || {}),
+        galeri: [newPost, ...(Array.isArray(prev?.galeri) ? prev.galeri : current)],
+      }));
+      if (res && typeof res.then === 'function') {
+        await res;
+      } else if (typeof updateAppData === 'function' && (!appData || appData.galeri === current)) {
+        updateAppData({ ...(appData || {}), galeri: nextList });
+      }
+      setTitle('');
+      setPhotos([]);
+      notify?.('Kegiatan berhasil diunggah');
+    } catch (err) {
+      notify?.(err?.message ? `Gagal simpan: ${err.message}` : 'Gagal menyimpan foto (cek ukuran/Firestore)');
     } finally {
       setUploading(false);
     }
