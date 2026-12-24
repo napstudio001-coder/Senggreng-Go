@@ -1178,7 +1178,6 @@ function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   );
 }
 
-// ... existing code ...
 function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const nominal = Number(appData.jimpitanNominal || 5000);
   const currentMonth = appData.jimpitanMonth || '2026-12';
