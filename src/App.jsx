@@ -772,12 +772,13 @@ function SenggrengGoApp() {
                   key={item?.id ?? idx}
                   type="button"
                   onClick={() => {
-                    try {
-                      setActiveTab('galeri');
-                    } catch {
-                      // Abaikan jika state tab tidak tersedia
-                    }
-                  }}
+  const url = (Array.isArray(item?.photos) && item.photos[0]) || item?.image;
+  if (url) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  } else {
+    try { setActiveTab('galeri'); } catch {}
+  }
+}}
                   className="snap-start shrink-0 w-[82%] sm:w-[75%] relative h-32 rounded-3xl overflow-hidden sg-pill text-left"
                 >
                   {cover ? (
