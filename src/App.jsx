@@ -1178,6 +1178,7 @@ function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   );
 }
 
+// ... existing code ...
 function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const nominal = Number(appData.jimpitanNominal || 5000);
   const currentMonth = appData.jimpitanMonth || '2026-12';
@@ -1303,155 +1304,14 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const shareWA = () => {
     if (tab === 'yearly') {
       const lines = appData.jimpitanRecords.map((r, i) => {
-        const st = getYearStats(r, selectedYear);
-        const status = st.remainWeeks === 0 ? '✅ LUNAS' : `Kurang ${st.remainWeeks} mgg (${idr(st.remainAmount)})`;
-        return `${i + 1}. *${r.head}* — ${st.paidWeeks}/${st.totalWeeks} mgg (${idr(st.paidAmount)}) | ${status}`;
-      }).join('\n');
-      const text = [
-        'Assalamualaikum warga RT 01 RW 02 Desa Mijen.',
-        `Ijin melaporkan Rekap Jimpitan Tahun *${selectedYear}*.`,
-        '',
-        lines || '-',
-        '',
-        `*Total Masuk ${selectedYear}: ${idr(totalYearlySaldo)}*`,
-        '',
-        'Matur nuwun atas guyub rukun, keikhlasan, dan gotong royong panjenengan sedaya. Semoga menjadi keberkahan dan kemanfaatan bersama bagi lingkungan kita. Aamiin.',
-      ].join('\n');
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-      return;
-    }
-    const periodeLabel = formatMonthLabel(appData.jimpitanMonth);
-    const lines = appData.jimpitanRecords.map((r, i) => {
-      const checksText = WEEKS_IN_MONTH.map((w, idx) => (r.checks?.[idx] ? `✅${w}` : `⬜${w}`)).join(' ');
-      const amount = idr((r.checks || []).filter(Boolean).length * nominal);
-      return `${i + 1}. *${r.head}* (${amount})\n   ${checksText}`;
-    }).join('\n');
-    const text = [
-      'Assalamualaikum warga RT 01 RW 02 Desa Mijen.',
-      `Ijin melaporkan Rekap Jimpitan bulan *${periodeLabel}*.`,
-      '',
-      lines || '-',
-      '',
-      `*Total: ${idr(totalSaldo)}*`,
-      '',
-      'Matur nuwun atas partisipasi dan keikhlasan warga. Setetes jimpitan, sejuta keberkahan untuk guyub rukun RT 01 / RW 02 Desa Mijen.',
-    ].join('\n');
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-  };
-
-  return (
-    <ModuleShell
-      title={tab === 'monthly' ? 'Jimpitan Bulanan' : `Jimpitan Tahun ${selectedYear}`}
-      subtitle={tab === 'monthly' ? `Saldo: ${idr(totalSaldo)} • ${currentMonth}` : `Total Masuk ${selectedYear}: ${idr(totalYearlySaldo)}`}
-      onBack={onBack}
-    >
-      <div className="grid grid-cols-2 gap-1.5 sg-pill p-1 rounded-2xl">
-        <button
-          type="button"
-          onClick={() => setTab('monthly')}
-          className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${tab === 'monthly' ? 'sg-card-sky text-white' : 'text-[#6B7678]'}`}
-        >
-          Bulanan
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('yearly')}
-          className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${tab === 'yearly' ? 'sg-card-sky text-white' : 'text-[#6B7678]'}`}
-        >
-          Rekap 1 Tahun
-        </button>
-      </div>
-
-      {tab === 'monthly' ? (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <input type="month" disabled={!isAdmin} value={currentMonth} onChange={(e) => updateAppData((p) => ({ ...p, jimpitanMonth: e.target.value }))} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none" />
-            <button type="button" onClick={shareWA} className="sg-card-sky text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 shrink-0"><Share2 className="w-3.5 h-3.5" /> Share WA</button>
-          </div>
-          {appData.jimpitanRecords.length === 0 ? (
-            <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data warga. Tambah Data KK terlebih dahulu.</p>
-          ) : (
-            appData.jimpitanRecords.map((rec) => (
-              <div key={rec.id} className="sg-pill rounded-2xl p-3 space-y-2">
-                <div className="flex justify-between text-xs font-extrabold"><span>{rec.head}</span><span className="text-[#4E9690]">{idr((rec.checks || []).filter(Boolean).length * nominal)}</span></div>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {WEEKS_IN_MONTH.map((w, idx) => {
-                    const checked = Boolean(rec.checks?.[idx]);
-                    return (
-                      <button key={w} type="button" onClick={() => toggleWeek(rec.id, idx)} className={`py-1.5 rounded-xl text-[10px] font-extrabold flex items-center justify-center gap-1 ${checked ? 'sg-card-sky text-white' : 'sg-btn'}`}>
-                        {checked && <Check className="w-3 h-3" />} {w}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))
-          )}
-        </>
-      ) : (
-        <>
-          <div className="flex items-center justify-between gap-2">
-            <select
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="sg-pill rounded-xl px-3 py-1.5 text-xs font-bold outline-none"
-            >
-              <option value="2026">2026 (Uji Coba)</option>
-              <option value="2027">2027</option>
-              <option value="2028">2028</option>
-            </select>
-            <button type="button" onClick={shareWA} className="sg-card-sky text-white px-3 py-1.5 rounded-full text-[11px] font-bold flex items-center gap-1 shrink-0"><Share2 className="w-3.5 h-3.5" /> Share WA</button>
-          </div>
-          {appData.jimpitanRecords.length === 0 ? (
-            <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data warga. Tambah Data KK terlebih dahulu.</p>
-          ) : (
-            appData.jimpitanRecords.map((rec) => {
-              const st = getYearStats(rec, selectedYear);
-              const pct = Math.min(100, Math.round((st.paidWeeks / st.totalWeeks) * 100));
-              const isLunas = st.remainWeeks === 0;
-              return (
-                <div key={rec.id} className="sg-pill rounded-2xl p-3 space-y-2">
-                  <div className="flex justify-between items-start gap-2">
-                    <div>
-                      <p className="text-xs font-extrabold">{rec.head}</p>
-                      <p className="text-[10px] text-[#6B7678]">{rec.block}</p>
-                    </div>
-                    <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isLunas ? 'bg-[#E3F5EE] text-[#2F7A61]' : 'bg-[#FFF3E0] text-[#B26A00]'}`}>
-                      {isLunas ? 'Lunas 1 Thn' : `Kurang ${st.remainWeeks} mgg`}
-                    </span>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[10px] font-bold text-[#6B7678]">
-                      <span>{st.paidWeeks}/{st.totalWeeks} mgg</span>
-                      <span className="text-[#4E9690]">{idr(st.paidAmount)} / {idr(st.targetAmount)}</span>
-                    </div>
-                    <div className="w-full h-2 rounded-full bg-black/5 overflow-hidden">
-                      <div className="h-full sg-card-sky rounded-full transition-all" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                  {isAdmin && (
-                    <div className="grid grid-cols-4 gap-1 pt-1">
-                      <button type="button" onClick={() => addRapelWeeks(rec.id, 1)} className="sg-btn py-1 rounded-lg text-[10px] font-bold">+1 Mgg</button>
-                      <button type="button" onClick={() => addRapelWeeks(rec.id, 4)} className="sg-btn py-1 rounded-lg text-[10px] font-bold">+1 Bln</button>
-                      <button type="button" onClick={() => payFullYear(rec.id)} className="sg-card-sky text-white py-1 rounded-lg text-[10px] font-bold">Lunas</button>
-                      <button type="button" onClick={() => resetYear(rec.id)} className="bg-[#FCE7E7] text-[#C85C5C] py-1 rounded-lg text-[10px] font-bold">Reset</button>
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </>
-      )}
-    </ModuleShell>
-  );
-}
-
-function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }) {
+function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
   const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
   const [editingId, setEditingId] = useState(null);
-  const totalIn = appData.kasTransactions.filter((t) => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
-  const totalOut = appData.kasTransactions.filter((t) => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const [saving, setSaving] = useState(false);
+  const kasList = Array.isArray(appData.kasTransactions) ? appData.kasTransactions : [];
+  const totalIn = kasList.filter((t) => t.type === 'in').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const totalOut = kasList.filter((t) => t.type === 'out').reduce((s, t) => s + Number(t.amount || 0), 0);
+  const computedSaldo = typeof kasTotal === 'number' ? kasTotal : totalIn - totalOut;
   const maxBar = Math.max(totalIn, totalOut, 1);
 
   const resetKasForm = () => {
@@ -1459,33 +1319,66 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
     setForm({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
   };
 
-  const handleSaveKas = (e) => {
-    e.preventDefault();
-    if (!isAdmin) return;
-    const cleanAmount = Number(form.amount || 0);
-    if (editingId) {
+  const persistKas = async (nextTransactions, message) => {
+    setSaving(true);
+    try {
       updateAppData((p) => ({
         ...p,
-        kasTransactions: p.kasTransactions.map((t) =>
-          t.id === editingId ? { ...t, title: form.title.trim(), type: form.type, amount: cleanAmount, date: form.date } : t
-        ),
+        kasTransactions: nextTransactions,
       }));
-      resetKasForm();
-      notify('Transaksi kas diperbarui');
+      if (typeof syncKasRealtime === 'function') {
+        await syncKasRealtime(nextTransactions);
+      }
+      notify(message);
+    } catch (err) {
+      notify('Tersimpan lokal, gagal sinkron realtime');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveKas = async (e) => {
+    e.preventDefault();
+    if (!isAdmin || saving) return;
+    const cleanTitle = form.title.trim();
+    const cleanAmount = Math.abs(Number(form.amount || 0));
+    if (!cleanTitle || cleanAmount <= 0) {
+      notify('Isi uraian dan nominal lebih dari 0');
       return;
     }
-    updateAppData((p) => ({
-      ...p,
-      kasTransactions: [{ id: Date.now(), ...form, title: form.title.trim(), amount: cleanAmount }, ...p.kasTransactions],
-    }));
+
+    if (editingId) {
+      const nextList = kasList.map((t) =>
+        t.id === editingId
+          ? { ...t, title: cleanTitle, type: form.type, category: form.category || 'Iuran', amount: cleanAmount, date: form.date, updatedAt: Date.now() }
+          : t
+      );
+      resetKasForm();
+      await persistKas(nextList, 'Transaksi kas diperbarui');
+      return;
+    }
+
+    const newTrx = {
+      id: Date.now(),
+      title: cleanTitle,
+      type: form.type,
+      category: form.category || 'Iuran',
+      amount: cleanAmount,
+      date: form.date,
+      createdAt: Date.now(),
+    };
+    const nextList = [newTrx, ...kasList];
     resetKasForm();
-    notify('Transaksi kas ditambahkan');
+    await persistKas(nextList, 'Transaksi kas ditambahkan');
   };
 
   return (
-    <ModuleShell title="Buku Kas RT" subtitle={`Saldo: ${idr(kasTotal)}`} onBack={onBack}>
+    <ModuleShell title="Buku Kas RT" subtitle={`Saldo: ${idr(computedSaldo)}`} onBack={onBack}>
       <div className="sg-pill rounded-2xl p-3 space-y-2 text-[10px]">
-        <div className="flex items-center gap-1.5 text-[11px] font-extrabold"><BarChart3 className="w-3.5 h-3.5 text-[#639AB8]" /> Grafik Keuangan</div>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-extrabold"><BarChart3 className="w-3.5 h-3.5 text-[#639AB8]" /> Grafik Keuangan</div>
+          <span className="text-[9px] font-bold text-[#4E9690]">{syncKasRealtime ? 'Realtime Aktif' : 'Lokal'}</span>
+        </div>
         <div className="flex items-center gap-2"><span className="w-12 font-bold text-[#4E9690]">Masuk</span><div className="flex-1 h-2.5 bg-[#DDE6E4] rounded-full overflow-hidden"><div className="h-full bg-[#4E9690]" style={{ width: `${Math.round((totalIn / maxBar) * 100)}%` }} /></div><b>{idr(totalIn)}</b></div>
         <div className="flex items-center gap-2"><span className="w-12 font-bold text-[#C85C5C]">Keluar</span><div className="flex-1 h-2.5 bg-[#DDE6E4] rounded-full overflow-hidden"><div className="h-full bg-[#C85C5C]" style={{ width: `${Math.round((totalOut / maxBar) * 100)}%` }} /></div><b>{idr(totalOut)}</b></div>
       </div>
@@ -1495,12 +1388,12 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
           <input required placeholder="Uraian transaksi" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
           <div className="grid grid-cols-3 gap-2">
             <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sg-pill rounded-xl px-2 py-2 outline-none"><option value="in">Masuk</option><option value="out">Keluar</option></select>
-            <input type="number" required placeholder="Nominal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="sg-pill rounded-xl px-2 py-2 outline-none" />
+            <input type="number" min="1" required placeholder="Nominal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} className="sg-pill rounded-xl px-2 py-2 outline-none" />
             <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="sg-pill rounded-xl px-2 py-2 outline-none" />
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">
-              {editingId ? 'Simpan Perubahan' : 'Simpan Transaksi'}
+            <button type="submit" disabled={saving} className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold disabled:opacity-60">
+              {saving ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Transaksi'}
             </button>
             {editingId && (
               <button type="button" onClick={resetKasForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>
@@ -1509,13 +1402,13 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
         </form>
       )}
 
-      {appData.kasTransactions.length === 0 ? (
+      {kasList.length === 0 ? (
         <p className="text-xs text-center text-[#6B7678] py-4">Buku kas masih kosong (Saldo Rp0).</p>
       ) : (
         <div className="scroll-x-smooth">
           <table className="w-full text-left text-[11px]">
             <tbody>
-              {appData.kasTransactions.map((trx) => (
+              {kasList.map((trx) => (
                 <tr key={trx.id} className="border-b border-[#E3EAE8]">
                   <td className="py-2 pr-2"><p className="font-bold">{trx.title}</p><p className="text-[9px] text-[#6B7678]">{trx.date}</p></td>
                   <td className={`py-2 text-right font-extrabold whitespace-nowrap ${trx.type === 'in' ? 'text-[#4E9690]' : 'text-[#C85C5C]'}`}>{trx.type === 'in' ? '+' : '-'}{idr(trx.amount)}</td>
@@ -1533,12 +1426,13 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          updateAppData((p) => ({ ...p, kasTransactions: p.kasTransactions.filter((x) => x.id !== trx.id) }));
+                        disabled={saving}
+                        onClick={async () => {
+                          const nextList = kasList.filter((x) => x.id !== trx.id);
                           if (editingId === trx.id) resetKasForm();
-                          notify('Transaksi dihapus');
+                          await persistKas(nextList, 'Transaksi dihapus');
                         }}
-                        className="px-2 py-1 rounded-lg bg-[#FCE7E7] text-[#C85C5C] text-[10px] font-bold"
+                        className="px-2 py-1 rounded-lg bg-[#FCE7E7] text-[#C85C5C] text-[10px] font-bold disabled:opacity-60"
                       >
                         Hapus
                       </button>
@@ -1550,6 +1444,95 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack }
           </table>
         </div>
       )}
+    </ModuleShell>
+  );
+}
+
+function PengurusModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [form, setForm] = useState({ name: '', role: '', phone: '', photo: '' });
+  const [editingId, setEditingId] = useState(null);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setForm({ name: '', role: '', phone: '', photo: '' });
+  };
+
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1500000) {
+      notify('Ukuran foto maksimal 1.5 MB agar aplikasi tetap ringan');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setForm((prev) => ({ ...prev, photo: reader.result }));
+      notify('Foto berhasil dimuat');
+    };
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <ModuleShell title="Struktur Pengurus" subtitle="RT 01 / RW 02 Desa Mijen" onBack={onBack}>
+      {isAdmin && (
+        <form onSubmit={(e) => {
+          e.preventDefault();
+          if (editingId) {
+            updateAppData((p) => ({ ...p, pengurus: p.pengurus.map((item) => (item.id === editingId ? { ...item, ...form } : item)) }));
+            resetForm();
+            notify('Data pengurus diperbarui');
+            return;
+          }
+          updateAppData((p) => ({ ...p, pengurus: [...p.pengurus, { id: Date.now(), ...form }] }));
+          resetForm();
+          notify('Pengurus ditambahkan');
+        }} className="sg-pill rounded-2xl p-3 space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="Nama" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <input required placeholder="Jabatan" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+          </div>
+          <div className="grid grid-cols-2 gap-2 items-center">
+            <input required placeholder="No. WA" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 outline-none" />
+            <label className="sg-btn rounded-xl px-3 py-1.5 text-center text-[11px] font-bold text-[#4E9690] cursor-pointer truncate">
+              {form.photo ? 'Ganti Foto' : 'Upload Foto'}
+              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+            </label>
+          </div>
+          {form.photo && (
+            <div className="flex items-center gap-2 pt-1">
+              <img src={form.photo} alt="Preview" className="w-10 h-10 rounded-full object-cover border border-black/10" />
+              <button type="button" onClick={() => setForm((prev) => ({ ...prev, photo: '' }))} className="text-[10px] font-bold text-[#C85C5C]">Hapus foto</button>
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button type="submit" className="flex-1 sg-card-sky text-white py-2 rounded-full text-xs font-bold">{editingId ? 'Simpan Perubahan' : '+ Simpan Pengurus'}</button>
+            {editingId && <button type="button" onClick={resetForm} className="sg-btn px-3.5 py-2 rounded-full text-xs font-bold">Batal</button>}
+          </div>
+        </form>
+      )}
+      {appData.pengurus.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada data pengurus.</p> : appData.pengurus.map((p) => (
+        <div key={p.id} className="sg-pill rounded-2xl p-3 flex justify-between items-center gap-2 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {p.photo ? (
+              <img src={p.photo} alt={p.name} className="w-10 h-10 rounded-full object-cover shrink-0 border border-black/5" />
+            ) : (
+              <div className="w-10 h-10 rounded-full sg-card-sky text-white font-extrabold flex items-center justify-center shrink-0 text-sm">
+                {(p.name || '?').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0"><p className="font-extrabold truncate">{p.name}</p><p className="text-[10px] text-[#639AB8] truncate">{p.role}</p></div>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <a href={`https://wa.me/${toWaPhone(p.phone)}`} target="_blank" rel="noreferrer" className="sg-btn px-3 py-1.5 rounded-full font-bold text-[#4E9690] flex items-center gap-1"><Phone className="w-3 h-3" /> WA</a>
+            {isAdmin && (
+              <>
+                <button type="button" onClick={() => { setEditingId(p.id); setForm({ name: p.name || '', role: p.role || '', phone: p.phone || '', photo: p.photo || '' }); }} className="sg-btn w-7 h-7 rounded-full flex items-center justify-center text-[#639AB8]" aria-label="Edit pengurus"><Edit3 className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => { updateAppData((prev) => ({ ...prev, pengurus: prev.pengurus.filter((x) => x.id !== p.id) })); if (editingId === p.id) resetForm(); notify('Pengurus dihapus'); }} className="w-7 h-7 rounded-full bg-[#FCE7E7] text-[#C85C5C] flex items-center justify-center" aria-label="Hapus pengurus"><Trash2 className="w-3.5 h-3.5" /></button>
+              </>
+            )}
+          </div>
+        </div>
+      ))}
     </ModuleShell>
   );
 }
