@@ -2322,7 +2322,7 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     formData.append('upload_preset', UPLOAD_PRESET);
     formData.append('folder', 'senggreng_galeri');
 
-    const endpoint = 'https://api.cloudinary.com/v1_1/$](https://api.cloudinary.com/v1_1/$){CLOUD_NAME}/image/upload';
+    const endpoint = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
     const response = await fetch(endpoint, {
       method: 'POST',
       body: formData,
