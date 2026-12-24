@@ -881,10 +881,9 @@ function SenggrengGoApp() {
                     </button>
                   );
                 })}
-              </div>
-            </div>
-          </>
-        )}
+             </div>
+           </>
+         )}
 
         {activeTab === 'kk' && (
           <KkModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
