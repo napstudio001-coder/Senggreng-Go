@@ -1222,7 +1222,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     return String(v).trim();
   };
 
-  const getKkName = (rec, idx = -1) => {
+    const getKkName = (rec, idx = -1) => {
     const direct = pickNameFromObj(rec);
     if (direct) return direct;
 
@@ -1233,17 +1233,22 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
       if (rec?.id && String(k?.id) === String(rec.id)) return true;
       const kKey = normKey(k?.noKk || k?.no_kk || k?.kkNo || k?.kkId || k?.id);
       if (recKkKey && kKey && recKkKey === kKey) return true;
-      if (typeof rec?.kkIndex === 'number' && rec.kkIndex === kIdx) return true;
-      return false;
+      return typeof rec?.kkIndex === 'number' && rec.kkIndex === kIdx;
     });
 
     const fromKk = pickNameFromObj(matched);
     if (fromKk) return fromKk;
 
-    // Fallback terakhir: cocokkan urutan indeks bila daftar KK ada
     if (idx >= 0 && kkSource[idx]) {
       const byIndex = pickNameFromObj(kkSource[idx]);
       if (byIndex) return byIndex;
+    }
+
+    if (typeof SEED_KK_HEADS !== 'undefined' && Array.isArray(SEED_KK_HEADS)) {
+      const targetIdx = typeof rec?.kkIndex === 'number' ? rec.kkIndex : idx;
+      if (targetIdx >= 0 && SEED_KK_HEADS[targetIdx]) {
+        return SEED_KK_HEADS[targetIdx];
+      }
     }
 
     const fallbackNo = rec?.noKk || rec?.no_kk || rec?.kkNo || matched?.noKk || matched?.no_kk;
