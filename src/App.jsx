@@ -772,12 +772,62 @@ function SenggrengGoApp() {
                   key={item?.id ?? idx}
                   type="button"
                   onClick={() => {
-  const url = (Array.isArray(item?.photos) && item.photos[0]) || item?.image;
-  if (url) {
-    window.open(url, '_blank', 'noopener,noreferrer');
-  } else {
+  const photos = Array.isArray(item?.photos) && item.photos.length ? item.photos : [item?.image].filter(Boolean);
+  if (!photos.length) {
     try { setActiveTab('galeri'); } catch {}
+    return;
   }
+  const old = document.getElementById('sg-gallery-modal');
+  if (old) old.remove();
+  let idx = 0;
+  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const caption = item?.caption || item?.description || item?.desc || item?.note || '';
+
+  const wrap = document.createElement('div');
+  wrap.id = 'sg-gallery-modal';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(15,23,28,.62);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+  const render = () => {
+    const total = photos.length;
+    wrap.innerHTML = `
+      <div style="width:100%;max-width:420px;background:#ffffff;border-radius:24px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.32);font-family:inherit;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;">
+          <div style="min-width:0;">
+            <div style="font-size:15px;font-weight:800;color:#273135;line-height:1.25;">${esc(item?.title || 'Kegiatan Warga')}</div>
+            <div style="font-size:12px;color:#6b7678;margin-top:2px;">${esc(item?.date || '')}</div>
+          </div>
+          <button id="sg-m-close" type="button" style="shrink:0;border:1px solid #d7e0e5;background:#fff;color:#273135;border-radius:12px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;">Tutup</button>
+        </div>
+
+        <div style="border-radius:16px;overflow:hidden;background:#eef2f4;">
+          <img src="${esc(photos[idx])}" alt="${esc(item?.title || 'Foto kegiatan')}" style="width:100%;max-height:52vh;object-fit:cover;display:block;" />
+        </div>
+
+        ${caption ? `<div style="margin-top:10px;font-size:12.5px;line-height:1.45;color:#475256;">${esc(caption)}</div>` : ''}
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;">
+          <button id="sg-m-prev" type="button" ${total <= 1 ? 'disabled' : ''} style="border:1px solid #d7e0e5;background:#fff;color:#273135;border-radius:12px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;opacity:${total <= 1 ? '.45' : '1'};">← Prev</button>
+          <span style="font-size:12px;font-weight:700;color:#6b7678;">${idx + 1} / ${total}</span>
+          <button id="sg-m-next" type="button" ${total <= 1 ? 'disabled' : ''} style="border:1px solid #d7e0e5;background:#fff;color:#273135;border-radius:12px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;opacity:${total <= 1 ? '.45' : '1'};">Next →</button>
+        </div>
+      </div>
+    `;
+    wrap.querySelector('#sg-m-close')?.addEventListener('click', () => wrap.remove());
+    wrap.querySelector('#sg-m-prev')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      idx = (idx - 1 + total) % total;
+      render();
+    });
+    wrap.querySelector('#sg-m-next')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      idx = (idx + 1) % total;
+      render();
+    });
+  };
+
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.remove(); });
+  render();
+  document.body.appendChild(wrap);
 }}
                   className="snap-start shrink-0 w-[82%] sm:w-[75%] relative h-32 rounded-3xl overflow-hidden sg-pill text-left"
                 >
