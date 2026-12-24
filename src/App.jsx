@@ -848,7 +848,7 @@ function SenggrengGoApp() {
         )}
       </div>
 
-            <div>
+                       <div>
               <div className="flex items-center justify-between mb-2.5 px-1">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#6B7678]">
                   Layanan Warga
@@ -881,9 +881,10 @@ function SenggrengGoApp() {
                     </button>
                   );
                 })}
-             </div>
-           </>
-         )}
+              </div>
+            </div> {/* <-- TAMBAHKAN TAG PENUTUP </div> INI */}
+          </>
+        )}
 
         {activeTab === 'kk' && (
           <KkModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
