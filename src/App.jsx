@@ -2287,7 +2287,7 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [uploading, setUploading] = useState(false);
 
   const CLOUD_NAME = 'jb67fgcm';
-  const UPLOAD_PRESET = 'senggreng_pesset';
+  const UPLOAD_PRESET = 'senggreng_presset';
 
   const items = Array.isArray(appData?.galeri) ? appData.galeri : [];
 
