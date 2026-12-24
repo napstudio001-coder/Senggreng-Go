@@ -2245,96 +2245,147 @@ function AssetsModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   );
 }
 
-function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
-  const [form, setForm] = useState({ title: '', date: new Date().toISOString().slice(0, 10), photos: [] });
-  const [slideIdx, setSlideIdx] = useState(0);
+function GaleriModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+  const [title, setTitle] = useState('');
+  const [date, setDate] = useState('24 Des 2026');
+  const [photos, setPhotos] = useState([]);
+  const [uploading, setUploading] = useState(false);
 
-  const handleUploadPhotos = async (e) => {
+  const items = Array.isArray(appData?.galeri) ? appData.galeri : [];
+
+  const compressImage = (file, maxWidth = 900, quality = 0.72) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = reject;
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleFiles = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, 4);
+    e.target.value = '';
     if (!files.length) return;
+    setUploading(true);
     try {
-      const compressedList = await Promise.all(files.map((f) => compressImageFile(f, 900, 0.72)));
-      setForm((prev) => ({ ...prev, photos: compressedList }));
-      notify(`${compressedList.length} foto siap diunggah`);
+      const compressed = await Promise.all(files.map((f) => compressImage(f)));
+      setPhotos(compressed);
+      notify?.(`${compressed.length} foto siap diunggah`);
     } catch {
-      notify('Gagal memproses foto');
+      notify?.('Gagal memproses foto');
+    } finally {
+      setUploading(false);
     }
   };
 
-  const slideItems = useMemo(() => {
-    const flat = [];
-    appData.gallery.forEach((g) => {
-      const list = Array.isArray(g.photos) && g.photos.length ? g.photos : g.photo ? [g.photo] : [];
-      list.slice(0, 4).forEach((src, i) => flat.push({ id: `${g.id}-${i}`, title: g.title, date: g.date, src }));
-    });
-    return flat.slice(0, 4);
-  }, [appData.gallery]);
+  const handleUpload = async (e) => {
+    e.preventDefault();
+    if (!isAdmin) return notify?.('Login Admin untuk mengunggah');
+    if (!photos.length) return notify?.('Pilih minimal 1 foto dulu');
+
+    const newPost = {
+      id: `gal-${Date.now()}`,
+      title: title.trim() || 'Kegiatan Warga',
+      date: date.trim() || '24 Des 2026',
+      photos,
+      image: photos[0],
+    };
+
+    try {
+      await updateAppData?.((prev) => ({
+        ...prev,
+        galeri: [newPost, ...(Array.isArray(prev?.galeri) ? prev.galeri : [])],
+      }));
+      setTitle('');
+      setPhotos([]);
+      notify?.('Kegiatan berhasil diunggah');
+    } catch {
+      notify?.('Gagal menyimpan ke database');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!isAdmin) return notify?.('Login Admin untuk menghapus');
+    await updateAppData?.((prev) => ({
+      ...prev,
+      galeri: (Array.isArray(prev?.galeri) ? prev.galeri : []).filter((x) => x.id !== id),
+    }));
+    notify?.('Foto kegiatan dihapus');
+  };
 
   return (
     <ModuleShell title="Galeri Kegiatan" subtitle="Upload Langsung • Slide 4 Foto" onBack={onBack}>
-      {slideItems.length > 0 && (
-        <div className="sg-pill rounded-2xl overflow-hidden space-y-2 pb-2.5">
-          <div className="relative h-48 bg-black/5">
-            <img src={slideItems[slideIdx % slideItems.length].src} alt={slideItems[slideIdx % slideItems.length].title} className="w-full h-full object-cover" />
-            {slideItems.length > 1 && (
-              <>
-                <button type="button" onClick={() => setSlideIdx((i) => (i - 1 + slideItems.length) % slideItems.length)} className="absolute left-2 top-1/2 -translate-y-1/2 sg-btn px-2.5 py-1 rounded-full text-xs font-bold">‹</button>
-                <button type="button" onClick={() => setSlideIdx((i) => (i + 1) % slideItems.length)} className="absolute right-2 top-1/2 -translate-y-1/2 sg-btn px-2.5 py-1 rounded-full text-xs font-bold">›</button>
-              </>
-            )}
-          </div>
-          <div className="px-3 flex items-center justify-between text-xs">
-            <div className="min-w-0">
-              <p className="font-extrabold truncate">{slideItems[slideIdx % slideItems.length].title}</p>
-              <p className="text-[10px] text-[#6B7678]">{slideItems[slideIdx % slideItems.length].date}</p>
-            </div>
-            <div className="flex gap-1 shrink-0">
-              {slideItems.map((it, i) => (
-                <button key={it.id} type="button" onClick={() => setSlideIdx(i)} className={`w-2 h-2 rounded-full ${i === slideIdx % slideItems.length ? 'bg-[#639AB8]' : 'bg-[#CBD5D4]'}`} aria-label={`Slide ${i + 1}`} />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
       {isAdmin && (
-        <form onSubmit={(e) => {
-          e.preventDefault();
-          if (!form.photos.length) return notify('Pilih minimal 1 foto (maks. 4 foto)');
-          const photos = form.photos.slice(0, 4);
-          updateAppData((p) => ({ ...p, gallery: [{ id: Date.now(), title: form.title.trim(), date: form.date, photos, photo: photos[0] }, ...p.gallery] }));
-          setForm({ title: '', date: new Date().toISOString().slice(0, 10), photos: [] });
-          setSlideIdx(0);
-          notify('Kegiatan & foto berhasil diunggah');
-        }} className="sg-pill rounded-2xl p-3 space-y-2">
-          <p className="text-[11px] font-extrabold flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5 text-[#639AB8]" /> Admin: Upload Foto (Maks. 4 Foto)</p>
-          <input required placeholder="Judul kegiatan" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="sg-pill rounded-xl px-3 py-1.5 w-full outline-none" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input type="date" required value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="sg-pill rounded-xl px-2.5 py-1.5 outline-none" />
-            <label className="sg-btn rounded-xl px-3 py-1.5 flex items-center justify-center gap-1.5 text-[11px] font-bold text-[#639AB8] cursor-pointer">
-              <Camera className="w-3.5 h-3.5" />
-              <span>{form.photos.length ? `${form.photos.length} Foto Dipilih` : 'Pilih Foto (1-4)'}</span>
-              <input type="file" accept="image/*" multiple onChange={handleUploadPhotos} className="hidden" />
-            </label>
-          </div>
-          {form.photos.length > 0 && (
-            <div className="grid grid-cols-4 gap-1.5">
-              {form.photos.map((src, i) => <img key={i} src={src} alt={`Preview ${i + 1}`} className="w-full h-14 object-cover rounded-lg" />)}
-            </div>
-          )}
-          <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">+ Unggah Kegiatan</button>
+        <form onSubmit={handleUpload} className="sg-pill rounded-3xl p-4 space-y-2.5">
+          <p className="text-xs font-extrabold text-[#3D4648]">Admin: Upload Foto (Maks. 4 Foto)</p>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Judul kegiatan"
+            className="w-full rounded-2xl bg-white/85 px-3.5 py-2.5 text-xs outline-none"
+          />
+          <input
+            type="text"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="w-full rounded-2xl bg-white/85 px-3.5 py-2.5 text-xs text-center font-semibold outline-none"
+          />
+          <label className="block w-full text-center sg-btn rounded-2xl py-2.5 text-xs font-bold text-[#3D4648] cursor-pointer">
+            {uploading ? 'Memproses foto...' : photos.length ? `${photos.length} Foto Terpilih` : 'Pilih Foto (1-4)'}
+            <input type="file" accept="image/*" multiple onChange={handleFiles} className="hidden" />
+          </label>
+          <button
+            type="submit"
+            disabled={uploading}
+            className="w-full sg-card-sky text-white rounded-2xl py-2.5 text-xs font-extrabold disabled:opacity-60"
+          >
+            + Unggah Kegiatan
+          </button>
         </form>
       )}
-      {appData.gallery.length === 0 ? <p className="text-xs text-center text-[#6B7678] py-4">Belum ada foto kegiatan.</p> : (
-        <div className="grid grid-cols-2 gap-2.5">
-          {appData.gallery.map((g) => {
-            const firstPhoto = Array.isArray(g.photos) && g.photos.length ? g.photos[0] : g.photo;
+
+      {items.length === 0 ? (
+        <div className="sg-pill rounded-3xl p-6 text-center text-xs text-[#6B7678]">
+          Belum ada foto kegiatan.
+        </div>
+      ) : (
+        <div className="space-y-2.5">
+          {items.map((post) => {
+            const list = Array.isArray(post.photos) && post.photos.length ? post.photos : [post.image].filter(Boolean);
             return (
-              <div key={g.id} className="sg-pill rounded-2xl overflow-hidden">
-                {firstPhoto && <img src={firstPhoto} alt={g.title} className="w-full h-24 object-cover" />}
-                <div className="p-2 flex items-start justify-between gap-1">
-                  <div className="min-w-0"><p className="text-[11px] font-extrabold truncate">{g.title}</p><p className="text-[10px] text-[#6B7678]">{g.date}</p></div>
-                  {isAdmin && <button type="button" onClick={() => { updateAppData((p) => ({ ...p, gallery: p.gallery.filter((x) => x.id !== g.id) })); notify('Foto dihapus'); }} className="text-[#C85C5C] shrink-0" aria-label="Hapus galeri"><Trash2 className="w-3.5 h-3.5" /></button>}
+              <div key={post.id} className="sg-pill rounded-3xl p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-[#2E3638] truncate">{post.title}</p>
+                    <p className="text-[10px] text-[#6B7678]">{post.date} • {list.length} foto</p>
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(post.id)}
+                      className="px-2.5 py-1 rounded-full bg-[#FCE7E7] text-[#C85C5C] text-[10px] font-bold shrink-0"
+                    >
+                      Hapus
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {list.map((src, i) => (
+                    <img key={i} src={src} alt={post.title} className="w-28 h-20 object-cover rounded-2xl shrink-0" />
+                  ))}
                 </div>
               </div>
             );
