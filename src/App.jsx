@@ -2332,32 +2332,6 @@ function GaleriModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     }
   };
 
-  const handleUpload = async (e) => {
-    e.preventDefault();
-    if (!isAdmin) return notify?.('Login Admin untuk mengunggah');
-    if (!photos.length) return notify?.('Pilih minimal 1 foto dulu');
-
-    const newPost = {
-      id: `gal-${Date.now()}`,
-      title: title.trim() || 'Kegiatan Warga',
-      date: date.trim() || '24 Des 2026',
-      photos,
-      image: photos[0],
-    };
-
-    try {
-      await updateAppData?.((prev) => ({
-        ...prev,
-        galeri: [newPost, ...(Array.isArray(prev?.galeri) ? prev.galeri : [])],
-      }));
-      setTitle('');
-      setPhotos([]);
-      notify?.('Kegiatan berhasil diunggah');
-    } catch {
-      notify?.('Gagal menyimpan ke database');
-    }
-  };
-
   const handleDelete = async (id) => {
     if (!isAdmin) return notify?.('Login Admin untuk menghapus');
     await updateAppData?.((prev) => ({
