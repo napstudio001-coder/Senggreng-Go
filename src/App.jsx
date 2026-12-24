@@ -1186,9 +1186,6 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
   const yearOptions = ['2025', '2026', '2027', '2028'];
 
-  const [tab, setTab] = useState('monthly'); // 'monthly' | 'yearly'
-  const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
-
   const kkSource = Array.isArray(appData.kkList)
     ? appData.kkList
     : Array.isArray(appData.kkRecords)
@@ -1201,7 +1198,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             ? appData.wargaList
             : Array.isArray(appData.kk)
               ? appData.kk
-              : [];
+              : []);
 
   const normKey = (v) => String(v ?? '').replace(/\D+/g, '').trim() || String(v ?? '').trim();
 
@@ -1237,7 +1234,8 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     return fallbackNo ? `KK ${fallbackNo}` : 'KK Tanpa Nama';
   };
 
-  const totalSaldo = appData.jimpitanRecords.reduce((s, r) => s + (r.checks || []).filter(Boolean).length, 0) * nominal;
+  const records = Array.isArray(appData.jimpitanRecords) ? appData.jimpitanRecords : [];
+  const totalSaldo = records.reduce((s, r) => s + (r.checks || []).filter(Boolean).length, 0) * nominal;
 
   const getChecksForMonth = (rec, ym) => {
     if (rec.yearlyChecks && Array.isArray(rec.yearlyChecks[ym])) return rec.yearlyChecks[ym];
@@ -1262,7 +1260,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     if (!isAdmin) return notify('Login Admin untuk mengubah ceklist');
     updateAppData((prev) => ({
       ...prev,
-      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+      jimpitanRecords: (prev.jimpitanRecords || []).map((r) => {
         if (r.id !== recId) return r;
         const c = [...(r.checks || [false, false, false, false])];
         c[idx] = !c[idx];
@@ -1280,7 +1278,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     if (!isAdmin) return notify('Login Admin untuk mengubah data');
     updateAppData((prev) => ({
       ...prev,
-      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+      jimpitanRecords: (prev.jimpitanRecords || []).map((r) => {
         if (r.id !== recId) return r;
         const yc = { ...(r.yearlyChecks || {}) };
         let remaining = weeksToAdd;
@@ -1306,7 +1304,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     if (!isAdmin) return notify('Login Admin untuk melunasi 1 tahun');
     updateAppData((prev) => ({
       ...prev,
-      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+      jimpitanRecords: (prev.jimpitanRecords || []).map((r) => {
         if (r.id !== recId) return r;
         const yc = { ...(r.yearlyChecks || {}) };
         MONTHS.forEach((m) => {
@@ -1324,7 +1322,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     if (!isAdmin) return notify('Login Admin untuk mereset data');
     updateAppData((prev) => ({
       ...prev,
-      jimpitanRecords: prev.jimpitanRecords.map((r) => {
+      jimpitanRecords: (prev.jimpitanRecords || []).map((r) => {
         if (r.id !== recId) return r;
         const yc = { ...(r.yearlyChecks || {}) };
         MONTHS.forEach((m) => {
@@ -1338,7 +1336,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     notify(`Data tahun ${selectedYear} direset`);
   };
 
-  const totalYearlySaldo = appData.jimpitanRecords.reduce((s, r) => s + getYearStats(r, selectedYear).paidAmount, 0);
+  const totalYearlySaldo = records.reduce((s, r) => s + getYearStats(r, selectedYear).paidAmount, 0);
 
   const formatMonthLabel = (ym) => {
     if (!ym || !ym.includes('-')) return ym || '-';
@@ -1358,7 +1356,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     const penutup = 'Matur nuwun atas guyub rukun & partisipasinya. Semoga berkah untuk kita semua.';
 
     if (tab === 'yearly') {
-      const lines = appData.jimpitanRecords.map((r, i) => {
+      const lines = records.map((r, i) => {
         const st = getYearStats(r, selectedYear);
         const status = st.remainWeeks === 0 ? 'Lunas' : `Kurang ${st.remainWeeks} mgg`;
         return `${i + 1}. *${getKkName(r)}*\n   ${st.paidWeeks}/48 mgg • ${idr(st.paidAmount)} (${status})`;
@@ -1370,7 +1368,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
       return;
     }
 
-    const lines = appData.jimpitanRecords.map((r, i) => {
+    const lines = records.map((r, i) => {
       const checks = Array.isArray(r.checks) ? r.checks : [false, false, false, false];
       const paid = checks.filter(Boolean).length * nominal;
       const marks = checks.map((ok, idx) => `${ok ? '✅' : '⬜'}M${idx + 1}`).join(' ');
@@ -1416,7 +1414,17 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
         </button>
       </div>
 
-      {
+      {tab === 'monthly' ? (
+        <div className="space-y-2">
+          {records.map((r) => {
+            const checks = getChecksForMonth(r, currentMonth);
+            const kkLabel = getKkName(r);
+            return (
+              <div key={r.id} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                <div className="min-w-0 flex-1">
+                  <p className="font-extrabold text-[#2E3638] truncate">{kkLabel}</p>
+                  <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</p>
+                </div>
                 <div className="flex gap-1 shrink-0">
                   {checks.map((ok, idx) => (
                     <button
@@ -1439,7 +1447,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             <span className="font-bold">Total {selectedYear}</span>
             <span className="font-extrabold text-[#4E9690]">{idr(totalYearlySaldo)}</span>
           </div>
-          {appData.jimpitanRecords.map((r) => {
+          {records.map((r) => {
             const st = getYearStats(r, selectedYear);
             const kkLabel = getKkName(r);
             return (
@@ -1464,7 +1472,6 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     </ModuleShell>
   );
 }
-
 function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
   const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
   const [editingId, setEditingId] = useState(null);
