@@ -1198,7 +1198,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
             ? appData.wargaList
             : Array.isArray(appData.kk)
               ? appData.kk
-              : []);
+              : [];
 
   const normKey = (v) => String(v ?? '').replace(/\D+/g, '').trim() || String(v ?? '').trim();
 
