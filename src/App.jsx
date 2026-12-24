@@ -2245,7 +2245,7 @@ function AssetsModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   );
 }
 
-function GaleriModule({ appData, updateAppData, isAdmin, notify, onBack }) {
+function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('24 Des 2026');
   const [photos, setPhotos] = useState([]);
