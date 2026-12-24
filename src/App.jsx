@@ -739,27 +739,6 @@ function SenggrengGoApp() {
                 </button>
               </div>
             )}
-{/* Slider Galeri Kegiatan (Realtime dari appData.galeri) */}
-<div className="space-y-1.5 my-3">
-  <div className="flex items-center justify-between px-1">
-    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7678]">
-      Galeri Kegiatan
-    </span>
-    <div className="flex items-center gap-2">
-      {isAdmin && (
-        <button
-          type="button"
-          onClick={() => setActiveTab('galeri')}
-          className="text-[10px] font-extrabold text-[#4E9690]"
-        >
-          + Upload
-        </button>
-      )}
-      <span className="text-[10px] font-bold text-[#639AB8]">
-        Geser →
-      </span>
-    </div>
-  </div>
 
       {/* Slider Galeri Kegiatan (Realtime dari appData.galeri) */}
       <div className="space-y-1.5 my-3">
