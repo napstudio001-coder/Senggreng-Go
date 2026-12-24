@@ -739,6 +739,80 @@ function SenggrengGoApp() {
                 </button>
               </div>
             )}
+{/* Slider Galeri Kegiatan (Realtime dari appData.galeri) */}
+<div className="space-y-1.5 my-3">
+  <div className="flex items-center justify-between px-1">
+    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#6B7678]">
+      Galeri Kegiatan
+    </span>
+    <div className="flex items-center gap-2">
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setActiveTab('galeri')}
+          className="text-[10px] font-extrabold text-[#4E9690]"
+        >
+          + Upload
+        </button>
+      )}
+      <span className="text-[10px] font-bold text-[#639AB8]">
+        Geser →
+      </span>
+    </div>
+  </div>
+
+  {Array.isArray(appData?.galeri) && appData.galeri.length > 0 ? (
+    <div className="flex gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1 no-scrollbar">
+      {appData.galeri.map((item, idx) => {
+        const cover = Array.isArray(item.photos) ? item.photos[0] : item.image;
+        const count = Array.isArray(item.photos) ? item.photos.length : 1;
+        return (
+          <button
+            key={item.id ?? idx}
+            type="button"
+            onClick={() => setActiveTab('galeri')}
+            className="snap-start shrink-0 w-[82%] sm:w-[75%] relative h-32 rounded-3xl overflow-hidden sg-pill text-left"
+          >
+            <img
+              src={cover}
+              alt={item.title || 'Kegiatan RT'}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+            {count > 1 && (
+              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/55 text-white text-[9px] font-bold">
+                1/{count}
+              </span>
+            )}
+            <div className="absolute bottom-2.5 left-3 right-3 text-white">
+              <p className="text-[11px] font-extrabold leading-tight truncate">
+                {item.title || 'Kegiatan Warga'}
+              </p>
+              <p className="text-[9.5px] text-white/80 truncate">
+                {item.date || ''}
+              </p>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  ) : (
+    <div className="sg-pill rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-[10.5px]">
+      <span className="text-[#6B7678] font-medium">
+        Belum ada foto kegiatan
+      </span>
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={() => setActiveTab('galeri')}
+          className="text-[#4E9690] font-extrabold shrink-0"
+        >
+          + Tambah Foto
+        </button>
+      )}
+    </div>
+  )}
+</div>
 
             <div>
               <div className="flex items-center justify-between mb-2.5 px-1">
