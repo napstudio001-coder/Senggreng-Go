@@ -882,8 +882,6 @@ function SenggrengGoApp() {
                   );
                 })}
               </div>
-            </div> {/* <-- TAMBAHKAN TAG PENUTUP </div> INI */}
-          </>
         )}
 
         {activeTab === 'kk' && (
