@@ -827,44 +827,43 @@ function SenggrengGoApp() {
         )}
       </div>
 
-                       <div>
-              <div className="flex items-center justify-between mb-2.5 px-1">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#6B7678]">
-                  Layanan Warga
-                </h3>
-                <span className="text-[10px] font-bold text-[#639AB8]">12 Modul</span>
-              </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {tiles.map((t) => {
-                  const Icon = FEATURE_ICONS[t.id] || Home;
-                  const iconBg =
-                    t.tone === 'sky'
-                      ? 'bg-[#E5F0F6] text-[#639AB8]'
-                      : t.tone === 'mint'
-                      ? 'bg-[#E4F4F1] text-[#4E9690]'
-                      : t.tone === 'rose'
-                      ? 'bg-[#FCE7E7] text-[#C85C5C]'
-                      : 'bg-[#F9EAE0] text-[#B57B5A]';
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setActiveTab(t.id)}
-                      className="sg-card rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center min-w-0 overflow-hidden active:scale-95 transition"
-                    >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mb-1.5 ${iconBg}`}>
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-[9px] font-bold text-[#639AB8] w-full truncate">{t.stat}</span>
-                      <span className="text-[11px] font-extrabold text-[#3D4648] w-full truncate mt-0.5">{t.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
-             </div>
-            </div>
-          </>
-        )}
+<div>
+  <div className="flex items-center justify-between mb-2.5 px-1">
+    <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#6B7678]">
+      Layanan Warga
+    </h3>
+    <span className="text-[10px] font-bold text-[#639AB8]">12 Modul</span>
+  </div>
+  <div className="grid grid-cols-4 gap-1.5">
+    {tiles.map((t) => {
+      const Icon = FEATURE_ICONS[t.id] || Home;
+      const iconBg =
+        t.tone === 'sky'
+          ? 'bg-[#E5F0F6] text-[#639AB8]'
+          : t.tone === 'mint'
+          ? 'bg-[#E4F4F1] text-[#4E9690]'
+          : t.tone === 'rose'
+          ? 'bg-[#FCE7E7] text-[#C85C5C]'
+          : 'bg-[#F9EAE0] text-[#B57B5A]';
+      return (
+        <button
+          key={t.id}
+          type="button"
+          onClick={() => setActiveTab(t.id)}
+          className="sg-card rounded-2xl px-1.5 py-2 flex flex-col items-center justify-center text-center min-w-0 overflow-hidden active:scale-95 transition"
+        >
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mb-1.5 ${iconBg}`}>
+            <Icon className="w-5 h-5" />
+          </div>
+          <span className="text-[9px] font-bold text-[#639AB8] w-full truncate">{t.stat}</span>
+          <span className="text-[11px] font-extrabold text-[#3D4648] w-full truncate mt-0.5">{t.title}</span>
+        </button>
+      );
+    })}
+  </div>
+</div>
+</>
+)}
 
         {activeTab === 'kk' && (
           <KkModule appData={appData} updateAppData={updateAppData} isAdmin={isAdmin} notify={notify} onBack={() => setActiveTab('home')} />
