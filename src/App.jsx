@@ -1181,9 +1181,61 @@ function KkModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const nominal = Number(appData.jimpitanNominal || 5000);
   const currentMonth = appData.jimpitanMonth || '2026-12';
-  const [selectedYear, setSelectedYear] = useState(() => (currentMonth.split('-')[0] || '2027'));
+  const [selectedYear, setSelectedYear] = useState(() => (currentMonth.split('-')[0] || '2026'));
   const [tab, setTab] = useState('monthly'); // 'monthly' | 'yearly'
   const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+  const yearOptions = ['2025', '2026', '2027', '2028'];
+
+  const [tab, setTab] = useState('monthly'); // 'monthly' | 'yearly'
+  const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
+
+  const kkSource = Array.isArray(appData.kkList)
+    ? appData.kkList
+    : Array.isArray(appData.kkRecords)
+      ? appData.kkRecords
+      : Array.isArray(appData.dataKK)
+        ? appData.dataKK
+        : Array.isArray(appData.households)
+          ? appData.households
+          : Array.isArray(appData.wargaList)
+            ? appData.wargaList
+            : Array.isArray(appData.kk)
+              ? appData.kk
+              : [];
+
+  const normKey = (v) => String(v ?? '').replace(/\D+/g, '').trim() || String(v ?? '').trim();
+
+  const getKkName = (rec) => {
+    const direct =
+      rec?.name ||
+      rec?.nama ||
+      rec?.kkName ||
+      rec?.kepalaKeluarga ||
+      rec?.headName ||
+      rec?.namaKk;
+    if (direct && String(direct).trim()) return String(direct).trim();
+
+    const recKkKey = normKey(rec?.kkId || rec?.noKk || rec?.kkNo || rec?.kk);
+    const matched = kkSource.find((k, idx) => {
+      if (rec?.kkId && (k?.id === rec.kkId || String(k?.id) === String(rec.kkId))) return true;
+      if (rec?.id && (k?.id === rec.id || String(k?.id) === String(rec.id))) return true;
+      const kKey = normKey(k?.noKk || k?.kkNo || k?.no_kk || k?.kkId || k?.id);
+      if (recKkKey && kKey && recKkKey === kKey) return true;
+      if (typeof rec?.kkIndex === 'number' && rec.kkIndex === idx) return true;
+      return false;
+    });
+
+    const fromKk =
+      matched?.kepalaKeluarga ||
+      matched?.namaKepalaKeluarga ||
+      matched?.name ||
+      matched?.nama ||
+      matched?.kkName;
+    if (fromKk && String(fromKk).trim()) return String(fromKk).trim();
+
+    const fallbackNo = rec?.noKk || rec?.kkNo || matched?.noKk || matched?.kkNo;
+    return fallbackNo ? `KK ${fallbackNo}` : 'KK Tanpa Nama';
+  };
 
   const totalSaldo = appData.jimpitanRecords.reduce((s, r) => s + (r.checks || []).filter(Boolean).length, 0) * nominal;
 
@@ -1301,13 +1353,18 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   };
 
   const shareWA = () => {
+    const rtRwLabel = appData.rtRwLabel || appData.wilayah || 'RT 01 / RW 02';
+    const salam = 'Assalamu’alaikum Wr. Wb. Bapak/Ibu warga, izin menyampaikan rekap jimpitan berikut:';
+    const penutup = 'Matur nuwun atas guyub rukun & partisipasinya. Semoga berkah untuk kita semua.';
+
     if (tab === 'yearly') {
       const lines = appData.jimpitanRecords.map((r, i) => {
         const st = getYearStats(r, selectedYear);
-        return `${i + 1}. *${r.name}* — ${st.paidWeeks}/48 mgg (${idr(st.paidAmount)})`;
+        const status = st.remainWeeks === 0 ? 'Lunas' : `Kurang ${st.remainWeeks} mgg`;
+        return `${i + 1}. *${getKkName(r)}*\n   ${st.paidWeeks}/48 mgg • ${idr(st.paidAmount)} (${status})`;
       });
       const text = encodeURIComponent(
-        `Rekap Jimpitan Tahunan ${selectedYear}\n${lines.join('\n')}\n*Total: ${idr(totalYearlySaldo)}*`
+        `${salam}\n\n*Rekap Jimpitan Tahunan ${selectedYear}*\n_${rtRwLabel}_\n\n${lines.join('\n')}\n\n*Total Terkumpul: ${idr(totalYearlySaldo)}*\n\n${penutup}`
       );
       window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
       return;
@@ -1317,10 +1374,10 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
       const checks = Array.isArray(r.checks) ? r.checks : [false, false, false, false];
       const paid = checks.filter(Boolean).length * nominal;
       const marks = checks.map((ok, idx) => `${ok ? '✅' : '⬜'}M${idx + 1}`).join(' ');
-      return `${i + 1}. *${r.name}* — ${idr(paid)}\n   ${marks}`;
+      return `${i + 1}. *${getKkName(r)}* — ${idr(paid)}\n   ${marks}`;
     });
     const text = encodeURIComponent(
-      `Rekap Jimpitan ${formatMonthLabel(currentMonth)}\n${lines.join('\n')}\n*Total: ${idr(totalSaldo)}*`
+      `${salam}\n\n*Rekap Jimpitan ${formatMonthLabel(currentMonth)}*\n_${rtRwLabel}_\n\n${lines.join('\n')}\n\n*Total Bulan Ini: ${idr(totalSaldo)}*\n\n${penutup}`
     );
     window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
   };
@@ -1328,7 +1385,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   return (
     <ModuleShell title="Jimpitan Warga" subtitle={`Bulan ini: ${idr(totalSaldo)}`} onBack={onBack}>
       <div className="flex items-center justify-between gap-2">
-        <div className="flex gap-1.5">
+        <div className="flex gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={() => setTab('monthly')}
@@ -1343,22 +1400,23 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
           >
             Rekap {selectedYear}
           </button>
+          <select
+            aria-label="Pilih tahun jimpitan"
+            value={selectedYear}
+            onChange={(e) => setSelectedYear(e.target.value)}
+            className="sg-btn rounded-full px-2.5 py-1.5 text-[11px] font-bold text-[#3D4648] outline-none"
+          >
+            {yearOptions.map((yr) => (
+              <option key={yr} value={yr}>{yr}</option>
+            ))}
+          </select>
         </div>
-        <button type="button" onClick={shareWA} className="sg-btn px-3 py-1.5 rounded-full text-[11px] font-bold text-[#4E9690]">
+        <button type="button" onClick={shareWA} className="sg-btn px-3 py-1.5 rounded-full text-[11px] font-bold text-[#4E9690] shrink-0">
           Share WA
         </button>
       </div>
 
-      {tab === 'monthly' ? (
-        <div className="space-y-2">
-          {appData.jimpitanRecords.map((r) => {
-            const checks = Array.isArray(r.checks) ? r.checks : [false, false, false, false];
-            return (
-              <div key={r.id} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
-                <div className="min-w-0">
-                  <p className="font-extrabold truncate">{r.name}</p>
-                  <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</p>
-                </div>
+      {
                 <div className="flex gap-1 shrink-0">
                   {checks.map((ok, idx) => (
                     <button
@@ -1383,11 +1441,12 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
           </div>
           {appData.jimpitanRecords.map((r) => {
             const st = getYearStats(r, selectedYear);
+            const kkLabel = getKkName(r);
             return (
               <div key={r.id} className="sg-pill rounded-2xl p-3 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold">{r.name}</span>
-                  <span className="text-[10px] font-bold text-[#639AB8]">{st.paidWeeks}/48 mgg</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-[#2E3638] truncate">{kkLabel}</span>
+                  <span className="text-[10px] font-bold text-[#639AB8] shrink-0">{st.paidWeeks}/48 mgg</span>
                 </div>
                 {isAdmin && (
                   <div className="flex flex-wrap gap-1.5">
