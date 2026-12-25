@@ -2440,7 +2440,7 @@ function GalleryModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     <ModuleShell title="Galeri Kegiatan" subtitle="Upload Langsung • Slide 4 Foto" onBack={onBack}>
       {isAdmin && (
         <form onSubmit={handleUpload} className="sg-pill rounded-3xl p-4 space-y-2.5">
-          <p className="text-xs font-extrabold text-[#3D4648]">Admin: Upload Foto (Maks. 4 Foto)</p>
+          <p className="text-xs font-extrabold text-[#3D4648]">Admin: Upload Foto (Maks. 6 Foto)</p>
           <input
             type="text"
             value={title}
