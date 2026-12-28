@@ -1715,15 +1715,16 @@ Lunasi Akhir Thn
 )}
 </div>
 )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+    
         </div>
-      )}
-    </ModuleShell>
-  );
+        </div>
+      );
+    })}
+  </div>
+  )}
+  </ModuleShell>
+);
+}
 function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
   const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
   const [editingId, setEditingId] = useState(null);
