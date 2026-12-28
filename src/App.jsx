@@ -1425,7 +1425,7 @@ const getPrevYearArrears = (rec, activeYear) => {
   };
 };
 const getCombinedArrears = (rec, activeYear) => {
-  const prevYear = String(Number(activeYear) - 1);
+  const prevYear = String(activeYear);
   const jimpitanArrears = getPrevYearArrears(rec, activeYear);
   const yearEndDue = Number(rec?.yearEndArrears?.[prevYear] || 0);
   const totalAmount = jimpitanArrears.remainAmount + yearEndDue;
