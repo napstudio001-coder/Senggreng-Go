@@ -1657,9 +1657,7 @@ const editYearEndArrears = (rec, targetYear) => {
           )}
         </div>
       )}
-    </div>
-  );
-})}
+    
                 </div>
                 <div className="flex gap-1 shrink-0">
                   {checks.map((ok, wIdx) => (
