@@ -1717,7 +1717,6 @@ Lunasi Akhir Thn
 )}
     
         </div>
-        </div>
       );
     })}
   </div>
