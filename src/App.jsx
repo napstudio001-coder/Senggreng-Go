@@ -127,6 +127,7 @@ const SEED_KK_HEADS = [
   'Bpk. Fandi',
   'Bpk. Taslim',
   'Bpk. Rokim',
+  'Bpk. Suprapto2',
   'Bpk. Ali Makabul',
   'Bpk. Bagus',
 ];
@@ -1322,7 +1323,7 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [selectedYear, setSelectedYear] = useState(() => (currentMonth.split('-')[0] || '2026'));
   const [tab, setTab] = useState('monthly'); // 'monthly' | 'yearly'
   const MONTHS = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'];
-  const yearOptions = ['2025', '2026', '2027', '2028'];
+  const yearOptions = ['2026', '2027', '2028', '2029'];
 
   const kkSource = [
     appData?.kkList,
