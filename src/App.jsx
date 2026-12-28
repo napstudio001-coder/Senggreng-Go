@@ -1408,6 +1408,21 @@ function JimpitanModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     const remainWeeks = Math.max(0, totalWeeks - paidWeeks);
     return { paidWeeks, totalWeeks, paidAmount, targetAmount, remainWeeks, remainAmount: remainWeeks * nominal };
   };
+const getPrevYearArrears = (rec, activeYear) => {
+  const prevYear = String(Number(activeYear) - 1);
+  // Cek apakah tahun sebelumnya memang punya catatan data
+  const hasPrevData = Object.keys(rec?.yearlyChecks || {}).some((k) =>
+    k.startsWith(`${prevYear}-`)
+  );
+  if (!hasPrevData) return { prevYear, remainWeeks: 0, remainAmount: 0 };
+
+  const st = getYearStats(rec, prevYear);
+  return {
+    prevYear,
+    remainWeeks: st.remainWeeks,
+    remainAmount: st.remainAmount,
+  };
+};
 
   const toggleWeek = (recId, idx) => {
     if (!isAdmin) return notify('Login Admin untuk mengubah ceklist');
