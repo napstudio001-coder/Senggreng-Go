@@ -1423,7 +1423,54 @@ const getPrevYearArrears = (rec, activeYear) => {
     remainAmount: st.remainAmount,
   };
 };
+const getCombinedArrears = (rec, activeYear) => {
+  const prevYear = String(Number(activeYear) - 1);
+  const jimpitanArrears = getPrevYearArrears(rec, activeYear);
+  const yearEndDue = Number(rec?.yearEndArrears?.[prevYear] || 0);
+  const totalAmount = jimpitanArrears.remainAmount + yearEndDue;
+  return {
+    prevYear,
+    jimpitanWeeks: jimpitanArrears.remainWeeks,
+    jimpitanAmount: jimpitanArrears.remainAmount,
+    yearEndDue,
+    totalAmount,
+  };
+};
 
+const setYearEndArrears = (recId, targetYear, nextAmount) => {
+  if (!isAdmin) return notify?.('Login Admin untuk mengubah tunggakan');
+  const cleaned = Math.max(0, Number(nextAmount) || 0);
+  updateAppData?.((prev) => ({
+    ...prev,
+    jimpitanRecords: (prev?.jimpitanRecords || []).map((r) => {
+      if (r.id !== recId) return r;
+      const nextDue = { ...(r.yearEndArrears || {}) };
+      if (cleaned === 0) delete nextDue[targetYear];
+      else nextDue[targetYear] = cleaned;
+      return { ...r, yearEndArrears: nextDue };
+    }),
+  }));
+  notify?.(
+    cleaned === 0
+      ? `Tunggakan akhir tahun ${targetYear} dilunasi`
+      : `Sisa akhir tahun ${targetYear} diperbarui: ${idr(cleaned)}`
+  );
+};
+
+const editYearEndArrears = (rec, targetYear) => {
+  if (!isAdmin) return notify?.('Login Admin untuk mengubah tunggakan');
+  const currentVal = Number(rec?.yearEndArrears?.[targetYear] || 0);
+  const input = window.prompt(
+    `Sisa tunggakan akhir tahun ${targetYear} (${getKkName(rec)}):`,
+    String(currentVal)
+  );
+  if (input === null) return;
+  const digits = String(input).replace(/\D+/g, '');
+  if (!digits) return notify?.('Nominal tidak valid');
+  const parsed = Number(digits);
+  if (Number.isNaN(parsed)) return notify?.('Nominal tidak valid');
+  setYearEndArrears(rec.id, targetYear, parsed);
+};
   const toggleWeek = (recId, idx) => {
     if (!isAdmin) return notify('Login Admin untuk mengubah ceklist');
     updateAppData((prev) => ({
@@ -1540,12 +1587,12 @@ const getPrevYearArrears = (rec, activeYear) => {
       const checks = getChecksForMonth(r, currentMonth);
       const paid = checks.filter(Boolean).length * nominal;
       const marks = checks.map((ok, idx) => `${ok ? '✅' : '⬜'}M${idx + 1}`).join(' ');
-      const arrears = getPrevYearArrears(r, selectedYear);
-const arrearsLine =
-  arrears.remainWeeks > 0
-    ? `\n   ⚠️ Tunggakan ${arrears.prevYear}: ${arrears.remainWeeks} mgg (${idr(arrears.remainAmount)})`
-    : '';
-return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}${arrearsLine}`;
+            const due = getCombinedArrears(r, selectedYear);
+      const arrearsLine =
+        due.totalAmount > 0
+          ? `\n   ⚠️ Tunggakan ${due.prevYear}: ${idr(due.totalAmount)}${due.yearEndDue > 0 ? ` (akhir thn ${idr(due.yearEndDue)})` : ''}`
+          : '';
+      return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}${arrearsLine}`;
     });
     const text = encodeURIComponent(
       `${salam}\n\n*Rekap Jimpitan ${formatMonthLabel(currentMonth)}*\n_${rtRwLabel}_\n\n${lines.join('\n')}\n\n*Total Bulan Ini: ${idr(totalSaldo)}*\n\n${penutup}`
@@ -1592,17 +1639,27 @@ return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}${arrearsLin
           {records.map((r, idx) => {
             const checks = getChecksForMonth(r, currentMonth);
             const kkLabel = getKkName(r, idx);
-               const arrears = getPrevYearArrears(r, selectedYear);
+               const due = getCombinedArrears(r, selectedYear);
           return (
               <div key={r.id ?? idx} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0 flex-1">
                   <p className="font-extrabold text-[#2E3638] truncate">{kkLabel}</p>
-                  <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</p>
-                   {arrears.remainWeeks > 0 && (
-     <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#FCE7E7] text-[#C85C5C] text-[9px] font-bold">
-       Tunggakan {arrears.prevYear}: {arrears.remainWeeks} mgg ({idr(arrears.remainAmount)})
-     </span>
-   )}
+                  <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</{due.totalAmount > 0 && (
+        {due.totalAmount > 0 && (
+        <div className="mt-1 space-y-0.5">
+          <span className="inline-block px-2 py-0.5 rounded-full bg-[#FCE7E7] text-[#C85C5C] text-[9px] font-bold">
+            Total Tunggakan {due.prevYear}: {idr(due.totalAmount)}
+          </span>
+          {due.yearEndDue > 0 && (
+            <p className="text-[8.5px] text-[#6B7678]">
+              Termasuk akhir tahun: {idr(due.yearEndDue)}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+})}
                 </div>
                 <div className="flex gap-1 shrink-0">
                   {checks.map((ok, wIdx) => (
@@ -1629,7 +1686,8 @@ return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}${arrearsLin
           {records.map((r, idx) => {
             const st = getYearStats(r, selectedYear);
             const kkLabel = getKkName(r, idx);
-            return (
+            const due = getCombinedArrears(r, selectedYear);
+          return (
               <div key={r.id ?? idx} className="sg-pill rounded-2xl p-3 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold text-[#2E3638] truncate">{kkLabel}</span>
@@ -1641,6 +1699,24 @@ return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}${arrearsLin
                     <button type="button" onClick={() => addRapelWeeks(r.id, 4)} className="sg-btn px-2.5 py-1 rounded-full text-[10px] font-bold">+1 Bln</button>
                     <button type="button" onClick={() => payFullYear(r.id)} className="sg-card-sky text-white px-2.5 py-1 rounded-full text-[10px] font-bold">Lunasi 1 Thn</button>
                     <button type="button" onClick={() => resetYear(r.id)} className="px-2.5 py-1 rounded-full bg-[#FCE7E7] text-[#C85C5C] text-[10px] font-bold">Reset</button>
+<button
+type="button"
+onClick={() => editYearEndArrears(r, due.prevYear)}
+className="sg-btn px-2.5 py-1 rounded-full text-[10px] font-bold text-[#3D4648]"
+>
+Edit Akhir Thn
+</button>
+{due.yearEndDue > 0 && (
+<button
+type="button"
+onClick={() => setYearEndArrears(r.id, due.prevYear, 0)}
+className="px-2.5 py-1 rounded-full bg-[#DCF0E8] text-[#3F8A73] text-[10px] font-bold"
+>
+Lunasi Akhir Thn
+</button>
+)}
+</div>
+)}
                   </div>
                 )}
               </div>
@@ -1650,7 +1726,7 @@ return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}${arrearsLin
       )}
     </ModuleShell>
   );
-}function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
+function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, syncKasRealtime }) {
   const [form, setForm] = useState({ title: '', type: 'in', category: 'Iuran', amount: '', date: new Date().toISOString().slice(0, 10) });
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
