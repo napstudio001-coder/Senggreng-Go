@@ -1540,7 +1540,12 @@ const getPrevYearArrears = (rec, activeYear) => {
       const checks = getChecksForMonth(r, currentMonth);
       const paid = checks.filter(Boolean).length * nominal;
       const marks = checks.map((ok, idx) => `${ok ? '✅' : '⬜'}M${idx + 1}`).join(' ');
-      return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}`;
+      const arrears = getPrevYearArrears(r, selectedYear);
+const arrearsLine =
+  arrears.remainWeeks > 0
+    ? `\n   ⚠️ Tunggakan ${arrears.prevYear}: ${arrears.remainWeeks} mgg (${idr(arrears.remainAmount)})`
+    : '';
+return `${i + 1}. *${getKkName(r, i)}* — ${idr(paid)}\n   ${marks}${arrearsLine}`;
     });
     const text = encodeURIComponent(
       `${salam}\n\n*Rekap Jimpitan ${formatMonthLabel(currentMonth)}*\n_${rtRwLabel}_\n\n${lines.join('\n')}\n\n*Total Bulan Ini: ${idr(totalSaldo)}*\n\n${penutup}`
@@ -1587,11 +1592,17 @@ const getPrevYearArrears = (rec, activeYear) => {
           {records.map((r, idx) => {
             const checks = getChecksForMonth(r, currentMonth);
             const kkLabel = getKkName(r, idx);
-            return (
+               const arrears = getPrevYearArrears(r, selectedYear);
+          return (
               <div key={r.id ?? idx} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0 flex-1">
                   <p className="font-extrabold text-[#2E3638] truncate">{kkLabel}</p>
                   <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</p>
+                   {arrears.remainWeeks > 0 && (
+     <span className="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#FCE7E7] text-[#C85C5C] text-[9px] font-bold">
+       Tunggakan {arrears.prevYear}: {arrears.remainWeeks} mgg ({idr(arrears.remainAmount)})
+     </span>
+   )}
                 </div>
                 <div className="flex gap-1 shrink-0">
                   {checks.map((ok, wIdx) => (
