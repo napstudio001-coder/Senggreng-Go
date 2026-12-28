@@ -1644,7 +1644,7 @@ const editYearEndArrears = (rec, targetYear) => {
               <div key={r.id ?? idx} className="sg-pill rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0 flex-1">
                   <p className="font-extrabold text-[#2E3638] truncate">{kkLabel}</p>
-                  <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</{due.totalAmount > 0 && (
+                  <p className="text-[10px] text-[#6B7678]">{formatMonthLabel(currentMonth)}</p>
         {due.totalAmount > 0 && (
         <div className="mt-1 space-y-0.5">
           <span className="inline-block px-2 py-0.5 rounded-full bg-[#FCE7E7] text-[#C85C5C] text-[9px] font-bold">
