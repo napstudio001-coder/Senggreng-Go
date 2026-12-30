@@ -1869,6 +1869,9 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, 
   );
 }
 
+// Cukup isi nama Ketua RT di sini (tidak perlu upload gambar TTD lagi)
+const NAMA_KETUA_RT = 'Bapak SULKAN Ketua RT';
+
 function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({
     name: '',
@@ -1883,17 +1886,12 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     purpose: '',
   });
   
-  // State untuk menyimpan surat yang sedang di-preview / akan dicetak
   const [printSurat, setPrintSurat] = useState(null);
 
-  // 1. Klik "Cetak" hanya membuka tampilan Preview Surat terlebih dahulu.
-  // Ini memastikan DOM surat sudah 100% ter-render sebelum dicetak.
   const handleOpenPreview = (suratItem) => {
     setPrintSurat(suratItem);
   };
 
-  // 2. Fungsi cetak dipanggil langsung dari klik tombol (tanpa requestAnimationFrame / setTimeout)
-  // agar tidak diblokir oleh Safari iOS atau Chrome Mobile.
   const handleDirectPrint = () => {
     try {
       window.print();
@@ -2085,18 +2083,22 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
 
             {/* Konten Surat yang Akan Dicetak */}
             <div className="p-6 sm:p-8 font-serif">
-              <div className="flex items-center gap-4 border-b-2 border-black pb-3 mb-4">
+              <div className="flex items-center gap-3 border-b-2 border-black pb-2.5 mb-4">
                 <img
                   src={PEMDES_MIJEN_LOGO_URL}
                   alt="Logo PEMDES MIJEN"
-                  className="w-16 h-16 object-contain"
+                  className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
                 />
-                <div className="text-center flex-1">
-                  <p className="text-xs font-bold uppercase tracking-wider">
-                    Pemerintah Desa Mijen • Kecamatan Kebonagung • Kabupaten Demak
+                <div className="text-center flex-1 leading-tight">
+                  <p className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wide">
+                    Pemerintah Desa Mijen • Kec. Kebonagung • Kab. Demak
                   </p>
-                  <h1 className="text-base font-bold uppercase">Pengurus RT 01 / RW 02 Desa Mijen</h1>
-                  <p className="text-[11px]">Sekretariat: Jl. Senggreng, RT 01 / RW 02, Desa Mijen</p>
+                  <h1 className="text-xs sm:text-sm font-bold uppercase mt-0.5">
+                    Pengurus RT 01 / RW 02 Desa Mijen
+                  </h1>
+                  <p className="text-[9px] sm:text-[10px] mt-0.5">
+                    Sekretariat: Jl. Senggreng, RT 01 / RW 02, Desa Mijen
+                  </p>
                 </div>
               </div>
               <h2 className="text-center text-sm font-bold underline uppercase">Surat Pengantar</h2>
@@ -2122,17 +2124,44 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
               <p className="text-xs mb-8">
                 Demikian surat pengantar ini kami berikan guna proses tindak lanjut ke tingkat selanjutnya.
               </p>
+
+              {/* Bagian Tanda Tangan */}
               <div className="grid grid-cols-2 gap-8 text-center text-xs">
                 <div>
                   <p>Pengurus RW 02</p>
                   <div className="h-20" />
-                  <p>(.................................)</p>
+                  <p className="font-bold underline">Bapak Sofyan</p>
                 </div>
                 <div>
                   <p>Demak, {printSurat.date}</p>
                   <p>Ketua RT 01 / RW 02</p>
-                  <div className="h-16" />
-                  <p>(.................................)</p>
+                  
+                  {/* Area TTD Digital: Hanya muncul jika status surat sudah 'Disetujui' */}
+                  <div className="h-16 flex flex-col items-center justify-center my-1 relative">
+                    {printSurat.status === 'Disetujui' ? (
+                      <>
+                        {/* QR Code Verifikasi Digital Otomatis */}
+                        <img
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
+                            `SAH - Surat ${printSurat.archiveNumber} a.n ${printSurat.name} (NIK: ${printSurat.nik}) disetujui oleh Ketua RT 01/RW 02 Desa Mijen pada ${printSurat.date}`
+                          )}`}
+                          alt="QR TTD Digital"
+                          className="h-14 w-14 object-contain"
+                        />
+                        <span className="text-[7px] text-gray-500 mt-0.5 italic">
+                          TTD Elektronik
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[9px] text-gray-400 italic">
+                        [Menunggu Persetujuan]
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="font-bold underline">
+                    {printSurat.status === 'Disetujui' ? NAMA_KETUA_RT : '(.................................)'}
+                  </p>
                 </div>
               </div>
               <p className="text-[10px] italic mt-6">*Coret yang tidak perlu</p>
@@ -2143,7 +2172,6 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     </ModuleShell>
   );
 }
-
 function MegaFoodModule({ stores, updateStores, isAdmin, notify, onBack }) {
 const [activeStoreId, setActiveStoreId] = useState(stores[0]?.id || null);
 const [cart, setCart] = useState([]);
