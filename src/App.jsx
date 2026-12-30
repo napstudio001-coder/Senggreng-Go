@@ -1869,6 +1869,9 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, 
   );
 }
 
+import React, { useState } from 'react';
+import { Archive, Printer, X } from 'lucide-react';
+
 function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({
     name: '',
@@ -1882,99 +1885,262 @@ function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
     type: 'Surat Pengantar KTP',
     purpose: '',
   });
+  
+  // State untuk menyimpan surat yang sedang di-preview / akan dicetak
   const [printSurat, setPrintSurat] = useState(null);
 
-  const triggerPrint = (suratItem) => {
+  // 1. Klik "Cetak" hanya membuka tampilan Preview Surat terlebih dahulu.
+  // Ini memastikan DOM surat sudah 100% ter-render sebelum dicetak.
+  const handleOpenPreview = (suratItem) => {
     setPrintSurat(suratItem);
-    requestAnimationFrame(() => {
+  };
+
+  // 2. Fungsi cetak dipanggil langsung dari klik tombol (tanpa requestAnimationFrame / setTimeout)
+  // agar tidak diblokir oleh Safari iOS atau Chrome Mobile.
+  const handleDirectPrint = () => {
+    try {
       window.print();
-    });
+    } catch (error) {
+      console.error('Gagal membuka dialog cetak:', error);
+      if (notify) notify('Browser tidak mendukung cetak langsung');
+    }
   };
 
   return (
     <ModuleShell title="E-Surat" subtitle="Pengajuan, Persetujuan, Arsip & Cetak" onBack={onBack}>
+      {/* Form Pengajuan (Disembunyikan saat mencetak) */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const newSurat = { id: Date.now(), ...form, status: 'Tunggu', archiveNumber: '', date: new Date().toISOString().slice(0, 10) };
+          const newSurat = {
+            id: Date.now(),
+            ...form,
+            status: 'Tunggu',
+            archiveNumber: '',
+            date: new Date().toISOString().slice(0, 10),
+          };
           updateAppData((p) => ({ ...p, suratList: [newSurat, ...p.suratList] }));
           setForm({ ...form, name: '', nik: '', ttl: '', job: '', purpose: '' });
           notify('Pengajuan E-Surat terkirim');
         }}
         className="no-print print:hidden sg-pill rounded-2xl p-3 space-y-2"
       >
-        <input required placeholder="Nama Pemohon" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
+        <input
+          required
+          placeholder="Nama Pemohon"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input required placeholder="NIK" value={form.nik} onChange={(e) => setForm({ ...form, nik: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none" />
-          <input required placeholder="Tempat / Tanggal Lahir" value={form.ttl} onChange={(e) => setForm({ ...form, ttl: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none" />
+          <input
+            required
+            placeholder="NIK"
+            value={form.nik}
+            onChange={(e) => setForm({ ...form, nik: e.target.value })}
+            className="sg-pill rounded-xl px-3 py-2 outline-none"
+          />
+          <input
+            required
+            placeholder="Tempat / Tanggal Lahir"
+            value={form.ttl}
+            onChange={(e) => setForm({ ...form, ttl: e.target.value })}
+            className="sg-pill rounded-xl px-3 py-2 outline-none"
+          />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <input required placeholder="Pekerjaan" value={form.job} onChange={(e) => setForm({ ...form, job: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none" />
-          <select value={form.religion} onChange={(e) => setForm({ ...form, religion: e.target.value })} className="sg-pill rounded-xl px-3 py-2 outline-none">
-            <option>Islam</option><option>Kristen</option><option>Katolik</option><option>Hindu</option><option>Buddha</option><option>Konghucu</option>
+          <input
+            required
+            placeholder="Pekerjaan"
+            value={form.job}
+            onChange={(e) => setForm({ ...form, job: e.target.value })}
+            className="sg-pill rounded-xl px-3 py-2 outline-none"
+          />
+          <select
+            value={form.religion}
+            onChange={(e) => setForm({ ...form, religion: e.target.value })}
+            className="sg-pill rounded-xl px-3 py-2 outline-none"
+          >
+            <option>Islam</option>
+            <option>Kristen</option>
+            <option>Katolik</option>
+            <option>Hindu</option>
+            <option>Buddha</option>
+            <option>Konghucu</option>
           </select>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <select value={form.maritalStatus} onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
-            <option>Menikah</option><option>Lajang</option><option>Janda</option><option>Duda</option>
+          <select
+            value={form.maritalStatus}
+            onChange={(e) => setForm({ ...form, maritalStatus: e.target.value })}
+            className="sg-pill rounded-xl px-2.5 py-2 outline-none"
+          >
+            <option>Menikah</option>
+            <option>Lajang</option>
+            <option>Janda</option>
+            <option>Duda</option>
           </select>
-          <select value={form.nationality} onChange={(e) => setForm({ ...form, nationality: e.target.value })} className="sg-pill rounded-xl px-2.5 py-2 outline-none">
-            <option>WNI</option><option>WNA</option>
+          <select
+            value={form.nationality}
+            onChange={(e) => setForm({ ...form, nationality: e.target.value })}
+            className="sg-pill rounded-xl px-2.5 py-2 outline-none"
+          >
+            <option>WNI</option>
+            <option>WNA</option>
           </select>
         </div>
-        <input required placeholder="Alamat" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
-        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none"><option>Surat Pengantar KTP</option><option>Surat Keterangan Domisili</option><option>Surat Pengantar SKCK</option></select>
-        <input required placeholder="Maksud & Keperluan" value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} className="sg-pill rounded-xl px-3 py-2 w-full outline-none" />
-        <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">Kirim Pengajuan</button>
+        <input
+          required
+          placeholder="Alamat"
+          value={form.address}
+          onChange={(e) => setForm({ ...form, address: e.target.value })}
+          className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+        />
+        <select
+          value={form.type}
+          onChange={(e) => setForm({ ...form, type: e.target.value })}
+          className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+        >
+          <option>Surat Pengantar KTP</option>
+          <option>Surat Keterangan Domisili</option>
+          <option>Surat Pengantar SKCK</option>
+        </select>
+        <input
+          required
+          placeholder="Maksud & Keperluan"
+          value={form.purpose}
+          onChange={(e) => setForm({ ...form, purpose: e.target.value })}
+          className="sg-pill rounded-xl px-3 py-2 w-full outline-none"
+        />
+        <button type="submit" className="w-full sg-card-sky text-white py-2 rounded-full text-xs font-bold">
+          Kirim Pengajuan
+        </button>
       </form>
 
-      <div className="space-y-2 no-print">
+      {/* Daftar Surat (Disembunyikan saat mencetak) */}
+      <div className="space-y-2 no-print print:hidden">
         {appData.suratList.map((s) => (
           <div key={s.id} className="sg-pill rounded-2xl p-3 text-xs space-y-1.5">
-            <div className="flex justify-between gap-2"><b>{s.type}</b><span className="font-bold text-[#639AB8]">{s.status}</span></div>
-            <p className="text-[10px] text-[#6B7678]">{s.name} • NIK {s.nik} • Arsip: {s.archiveNumber || '-'}</p>
+            <div className="flex justify-between gap-2">
+              <b>{s.type}</b>
+              <span className="font-bold text-[#639AB8]">{s.status}</span>
+            </div>
+            <p className="text-[10px] text-[#6B7678]">
+              {s.name} • NIK {s.nik} • Arsip: {s.archiveNumber || '-'}
+            </p>
             <div className="flex gap-1.5">
               {isAdmin && s.status !== 'Disetujui' && (
-                <button type="button" onClick={() => { const no = `RT01-RW02/${String(s.id).slice(-4)}`; updateAppData((p) => ({ ...p, suratList: p.suratList.map((x) => (x.id === s.id ? { ...x, status: 'Disetujui', archiveNumber: no } : x)) })); notify(`Disetujui & diarsipkan (${no})`); }} className="sg-card-sky text-white px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><Archive className="w-3 h-3" /> Setujui</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const no = `RT01-RW02/${String(s.id).slice(-4)}`;
+                    updateAppData((p) => ({
+                      ...p,
+                      suratList: p.suratList.map((x) =>
+                        x.id === s.id ? { ...x, status: 'Disetujui', archiveNumber: no } : x
+                      ),
+                    }));
+                    notify(`Disetujui & diarsipkan (${no})`);
+                  }}
+                  className="sg-card-sky text-white px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"
+                >
+                  <Archive className="w-3 h-3" /> Setujui
+                </button>
               )}
-              <button type="button" onClick={() => triggerPrint(s)} className="sg-btn px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1"><Printer className="w-3 h-3" /> Cetak</button>
+              <button
+                type="button"
+                onClick={() => handleOpenPreview(s)}
+                className="sg-btn px-3 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 active:scale-95 transition-transform"
+              >
+                <Printer className="w-3 h-3" /> Cetak
+              </button>
             </div>
           </div>
         ))}
       </div>
 
+      {/* Modal Preview Surat & Area Cetak */}
       {printSurat && (
-        <div className="hidden print:block bg-white text-black p-8 font-serif">
-          <div className="flex items-center gap-4 border-b-2 border-black pb-3 mb-4">
-            <img src={PEMDES_MIJEN_LOGO_URL} alt="Logo PEMDES MIJEN" className="w-16 h-16 object-contain" />
-            <div className="text-center flex-1">
-              <p className="text-xs font-bold uppercase tracking-wider">Pemerintah Desa Mijen • Kecamatan Kebonagung • Kabupaten Demak</p>
-              <h1 className="text-base font-bold uppercase">Pengurus RT 01 / RW 02 Desa Mijen</h1>
-              <p className="text-[11px]">Sekretariat: Jl. Senggreng, RT 01 / RW 02, Desa Mijen</p>
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 print:static print:bg-transparent print:p-0 print:block">
+          <div className="bg-white text-black w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl print:shadow-none print:max-w-none print:max-h-none print:rounded-none">
+            
+            {/* Toolbar Atas Modal (Otomatis disembunyikan saat mencetak) */}
+            <div className="sticky top-0 bg-gray-100 border-b px-4 py-3 flex items-center justify-between no-print print:hidden">
+              <span className="text-xs font-bold text-gray-700">Preview Surat Pengantar</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleDirectPrint}
+                  className="bg-[#639AB8] text-white px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 active:scale-95 transition-transform"
+                >
+                  <Printer className="w-3.5 h-3.5" /> Cetak / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintSurat(null)}
+                  className="bg-gray-200 text-gray-700 p-1.5 rounded-full hover:bg-gray-300"
+                  aria-label="Tutup"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Konten Surat yang Akan Dicetak */}
+            <div className="p-6 sm:p-8 font-serif">
+              <div className="flex items-center gap-4 border-b-2 border-black pb-3 mb-4">
+                <img
+                  src={PEMDES_MIJEN_LOGO_URL}
+                  alt="Logo PEMDES MIJEN"
+                  className="w-16 h-16 object-contain"
+                />
+                <div className="text-center flex-1">
+                  <p className="text-xs font-bold uppercase tracking-wider">
+                    Pemerintah Desa Mijen • Kecamatan Kebonagung • Kabupaten Demak
+                  </p>
+                  <h1 className="text-base font-bold uppercase">Pengurus RT 01 / RW 02 Desa Mijen</h1>
+                  <p className="text-[11px]">Sekretariat: Jl. Senggreng, RT 01 / RW 02, Desa Mijen</p>
+                </div>
+              </div>
+              <h2 className="text-center text-sm font-bold underline uppercase">Surat Pengantar</h2>
+              <p className="text-center text-xs mb-4">
+                Nomor: {printSurat.archiveNumber || '.... / RT.01 / RW.02 / ....'}
+              </p>
+              <p className="text-xs mb-3">
+                Yang bertanda tangan di bawah ini atas nama Ketua RT 01 / RW 02 Desa Mijen, menerangkan kepada:
+              </p>
+              <table className="w-full text-xs mb-4">
+                <tbody>
+                  <tr><td className="py-1 w-40">Nama</td><td>: {printSurat.name}</td></tr>
+                  <tr><td className="py-1">NIK</td><td>: {printSurat.nik}</td></tr>
+                  <tr><td className="py-1">Tempat / Tgl Lahir</td><td>: {printSurat.ttl || '-'}</td></tr>
+                  <tr><td className="py-1">Pekerjaan</td><td>: {printSurat.job || '-'}</td></tr>
+                  <tr><td className="py-1">Agama</td><td>: {printSurat.religion || 'Islam'}</td></tr>
+                  <tr><td className="py-1">Status Pernikahan</td><td>: {printSurat.maritalStatus || 'Menikah'}</td></tr>
+                  <tr><td className="py-1">Kewarganegaraan</td><td>: {printSurat.nationality || 'WNI'}</td></tr>
+                  <tr><td className="py-1">Alamat</td><td>: {printSurat.address || '-'}</td></tr>
+                  <tr><td className="py-1">Maksud & Keperluan</td><td>: {printSurat.purpose} ({printSurat.type})</td></tr>
+                </tbody>
+              </table>
+              <p className="text-xs mb-8">
+                Demikian surat pengantar ini kami berikan guna proses tindak lanjut ke tingkat selanjutnya.
+              </p>
+              <div className="grid grid-cols-2 gap-8 text-center text-xs">
+                <div>
+                  <p>Pengurus RW 02</p>
+                  <div className="h-20" />
+                  <p>(.................................)</p>
+                </div>
+                <div>
+                  <p>Demak, {printSurat.date}</p>
+                  <p>Ketua RT 01 / RW 02</p>
+                  <div className="h-16" />
+                  <p>(.................................)</p>
+                </div>
+              </div>
+              <p className="text-[10px] italic mt-6">*Coret yang tidak perlu</p>
             </div>
           </div>
-          <h2 className="text-center text-sm font-bold underline uppercase">Surat Pengantar</h2>
-          <p className="text-center text-xs mb-4">Nomor: {printSurat.archiveNumber || '.... / RT.01 / RW.02 / ....'}</p>
-          <p className="text-xs mb-3">Yang bertanda tangan di bawah ini atas nama Ketua RT 01 / RW 02 Desa Mijen, menerangkan kepada:</p>
-          <table className="w-full text-xs mb-4">
-            <tbody>
-              <tr><td className="py-1 w-40">Nama</td><td>: {printSurat.name}</td></tr>
-              <tr><td className="py-1">NIK</td><td>: {printSurat.nik}</td></tr>
-              <tr><td className="py-1">Tempat / Tgl Lahir</td><td>: {printSurat.ttl || '-'}</td></tr>
-              <tr><td className="py-1">Pekerjaan</td><td>: {printSurat.job || '-'}</td></tr>
-              <tr><td className="py-1">Agama</td><td>: {printSurat.religion || 'Islam'}</td></tr>
-              <tr><td className="py-1">Status Pernikahan</td><td>: {printSurat.maritalStatus || 'Menikah'}</td></tr>
-              <tr><td className="py-1">Kewarganegaraan</td><td>: {printSurat.nationality || 'WNI'}</td></tr>
-              <tr><td className="py-1">Alamat</td><td>: {printSurat.address || '-'}</td></tr>
-              <tr><td className="py-1">Maksud & Keperluan</td><td>: {printSurat.purpose} ({printSurat.type})</td></tr>
-            </tbody>
-          </table>
-          <p className="text-xs mb-8">Demikian surat pengantar ini kami berikan guna proses tindak lanjut ke tingkat selanjutnya.</p>
-          <div className="grid grid-cols-2 gap-8 text-center text-xs">
-            <div><p>Pengurus RW 02</p><div className="h-20" /><p>(.................................)</p></div>
-            <div><p>Demak, {printSurat.date}</p><p>Ketua RT 01 / RW 02</p><div className="h-16" /><p>(.................................)</p></div>
-          </div>
-          <p className="text-[10px] italic mt-6">*Coret yang tidak perlu</p>
         </div>
       )}
     </ModuleShell>
