@@ -1869,9 +1869,6 @@ function KasModule({ appData, updateAppData, kasTotal, isAdmin, notify, onBack, 
   );
 }
 
-import React, { useState } from 'react';
-import { Archive, Printer, X } from 'lucide-react';
-
 function SuratModule({ appData, updateAppData, isAdmin, notify, onBack }) {
   const [form, setForm] = useState({
     name: '',
